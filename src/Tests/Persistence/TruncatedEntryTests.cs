@@ -25,6 +25,21 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenEntrySizeOverflowsItsEndPosition_ThenReportsItRunsPastTheEnd()
+        {
+            WriteFile(writer =>
+            {
+                WriteHeader(writer, 1);
+                writer.Write("a");
+                writer.Write(0);
+                writer.Write(long.MaxValue);
+                writer.Write(1);
+            });
+
+            Load().Should().Throw<StorageCorruptedException>().WithMessage("*runs past the end*");
+        }
+
+        [Test]
         public void WhenEntrySizeNegative_ThenThrowsCorruptedEvenInIgnore()
         {
             WriteFile(writer =>
