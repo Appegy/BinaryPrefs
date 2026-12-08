@@ -49,7 +49,8 @@ namespace Appegy.Storage
                 WaitForPublish();
                 if (_pending != null)
                 {
-                    return _pending.Value.Span.ToArray();
+                    var pending = _pending.Value.Span;
+                    return pending.IsEmpty ? null : pending.ToArray();
                 }
             }
             return LoadFromDisk();
@@ -69,12 +70,7 @@ namespace Appegy.Storage
         public void Delete()
         {
             TakePending()?.Release();
-            lock (_publishGate)
-            {
-                DeleteFileIfExists(_backup);
-                DeleteFileIfExists(_main);
-                DeleteFileIfExists(_temp);
-            }
+            Publish(ReadOnlySpan<byte>.Empty);
         }
 
         public void Flush()
@@ -217,6 +213,14 @@ namespace Appegy.Storage
         {
             lock (_publishGate)
             {
+                if (data.IsEmpty)
+                {
+                    DeleteFileIfExists(_backup);
+                    DeleteFileIfExists(_main);
+                    DeleteFileIfExists(_temp);
+                    return;
+                }
+
                 WriteTemp(data);
                 if (File.Exists(_main))
                 {

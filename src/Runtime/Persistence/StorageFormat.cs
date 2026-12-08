@@ -199,7 +199,7 @@ namespace Appegy.Storage
             }
 
             var valuePosition = reader.BaseStream.Position;
-            if (size < 0 || valuePosition + size > length)
+            if (size < 0 || size > length - valuePosition)
             {
                 throw new StorageCorruptedException(storageKey, $"Entry '{key}' of {size}b at {valuePosition} runs past the end of {length}b of data");
             }

@@ -11,11 +11,16 @@ namespace Appegy.Storage
 
         public byte[] Load(string key)
         {
-            return _data.GetValueOrDefault(key);
+            return _data.TryGetValue(key, out var data) ? (byte[])data.Clone() : null;
         }
 
         public void Save(string key, ReadOnlySpan<byte> data)
         {
+            if (data.IsEmpty)
+            {
+                _data.Remove(key);
+                return;
+            }
             _data[key] = data.ToArray();
         }
 

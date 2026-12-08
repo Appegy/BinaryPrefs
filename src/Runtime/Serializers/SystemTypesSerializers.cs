@@ -170,6 +170,11 @@ namespace Appegy.Storage.Serializers
             {
                 return string.Empty;
             }
+            var remaining = reader.BaseStream.Length - reader.BaseStream.Position;
+            if (size > remaining)
+            {
+                throw new EndOfStreamException($"Expected {size} bytes for string but only {remaining} are left.");
+            }
             var buffer = ArrayPool<byte>.Shared.Rent(size);
             var read = reader.BaseStream.Read(buffer, 0, size);
             if (read != size)

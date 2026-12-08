@@ -103,8 +103,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.Has("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.Has("key")).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -120,8 +119,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.TypeOf("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.TypeOf("key")).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -137,8 +135,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.Supports<int>();
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.Supports<int>()).Should().Throw<ObjectDisposedException>();
         }
 
         #region Reactive Lists
@@ -567,12 +564,8 @@ namespace Appegy.Storage
 
             storage.Set("key", 123);
 
-            // Act
-            // ReSharper disable once AccessToDisposedClosure
-            Action action = () => storage.Set("key", "value");
-
             // Assert
-            action.Should().Throw<UnexpectedTypeException>();
+            storage.Invoking(s => s.Set("key", "value")).Should().Throw<UnexpectedTypeException>();
         }
 
         [Test]
@@ -751,8 +744,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => _ = storage.Keys;
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => _ = s.Keys).Should().Throw<ObjectDisposedException>();
         }
 
         #endregion
@@ -802,8 +794,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.GetRaw("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.GetRaw("key")).Should().Throw<ObjectDisposedException>();
         }
 
         #endregion
@@ -876,8 +867,7 @@ namespace Appegy.Storage
                 .Build();
 
             // Assert
-            Action action = () => storage.SetRaw("key", null);
-            action.Should().Throw<ArgumentNullException>();
+            storage.Invoking(s => s.SetRaw("key", null)).Should().Throw<ArgumentNullException>();
         }
 
         [Test]
@@ -890,8 +880,7 @@ namespace Appegy.Storage
                 .Build();
 
             // Assert
-            Action action = () => storage.SetRaw("key", 3.14);
-            action.Should().Throw<UnregisteredTypeException>();
+            storage.Invoking(s => s.SetRaw("key", 3.14)).Should().Throw<UnregisteredTypeException>();
         }
 
         [Test]
@@ -930,8 +919,7 @@ namespace Appegy.Storage
             storage.SetRaw("key", 42);
 
             // Assert
-            Action action = () => storage.SetRaw("key", "hello");
-            action.Should().Throw<UnexpectedTypeException>();
+            storage.Invoking(s => s.SetRaw("key", "hello")).Should().Throw<UnexpectedTypeException>();
         }
 
         [Test]
@@ -1047,8 +1035,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.SetRaw("key", 42);
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.SetRaw("key", 42)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]

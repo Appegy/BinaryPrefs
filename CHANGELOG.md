@@ -9,12 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Where a storage keeps its bytes is now pluggable: the builder takes an `IStorageBackend`, and files are one backend among others. Save files on disk keep their format and load as before.
 
 ### Added
-- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder.
+- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder. A storage without records saves empty bytes, which the backend takes as a removal of the key.
 - `FileStorageBackend`, the default: one file per storage with `.tmp` and `.bak` files and an optional background writer, as before.
 - `MemoryStorageBackend`, which keeps storages in memory only.
 
 ### Changed
-- With the background writer, a storage that becomes empty deletes its files on the calling thread, after any write in progress.
 - `BinaryStorage.Delete` drops writes still queued for the file, so they can no longer bring the file back after the delete.
 - A key that appears twice in a storage file makes the file corrupted even when one of its records fails to load. Before, the other copy was loaded.
 - Renamed `StorageFileCorruptedException` to `StorageCorruptedException`, `CorruptedFileBehaviour` to `CorruptedDataBehaviour` and `SetCorruptedFileBehaviour` to `SetCorruptedDataBehaviour`. Exception messages name the storage key instead of the file.
@@ -30,6 +29,8 @@ Where a storage keeps its bytes is now pluggable: the builder takes an `IStorage
 ### Fixed
 - Two storages built from one builder no longer share type bookkeeping. Before, disposing or emptying one of them made the other save its keys without their type names, and those keys were lost on the next load.
 - With the background writer, a storage opened on a path whose last save is not written yet loads those bytes instead of the older file.
+- `Dispose()` that fails to write the data still disposes the storage and its collections before the exception reaches the caller. Before, the storage stayed open.
+- A damaged string length in the saved bytes fails that key like a truncated value. Before, it could allocate up to 2 GB first.
 
 ## [1.2.1] - 2026-10-06
 
