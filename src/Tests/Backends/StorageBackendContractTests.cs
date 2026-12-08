@@ -52,6 +52,17 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenSavedWithoutFlush_ThenLoadReturnsTheNewBytes()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Flush(Key);
+
+            _backend.Save(Key, new byte[] { 4, 5 });
+
+            _backend.Load(Key).Should().Equal(4, 5);
+        }
+
+        [Test]
         public void WhenDeletedAfterSave_ThenLoadReturnsNull()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });

@@ -44,6 +44,14 @@ namespace Appegy.Storage
 
         public byte[] Load()
         {
+            lock (_pendingLock)
+            {
+                WaitForPublish();
+                if (_pending != null)
+                {
+                    return _pending.Value.Span.ToArray();
+                }
+            }
             return LoadFromDisk();
         }
 

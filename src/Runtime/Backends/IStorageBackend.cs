@@ -9,7 +9,7 @@ namespace Appegy.Storage
     /// </remarks>
     public interface IStorageBackend
     {
-        /// <summary> Returns the bytes saved under the key, or <c>null</c> when there are none. </summary>
+        /// <summary> Returns the bytes last saved under the key, also when they are not flushed yet, or <c>null</c> when there are none. </summary>
         byte[] Load(string key);
 
         /// <summary> Saves the bytes under the key, replacing what was there. </summary>
