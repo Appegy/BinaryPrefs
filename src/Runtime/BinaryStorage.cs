@@ -299,7 +299,7 @@ namespace Appegy.Storage
         public virtual void Save()
         {
             SaveData();
-            _persistence.Close();
+            _persistence.Flush();
         }
 
         /// <summary> Begins a scope for making multiple changes. </summary>
@@ -660,7 +660,7 @@ namespace Appegy.Storage
             {
                 SaveData();
             }
-            _persistence.Close();
+            _persistence.Flush();
 
             foreach (var record in _data.Values)
             {

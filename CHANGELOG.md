@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Where a storage keeps its bytes is now pluggable: the builder takes an `IStorageBackend`, and files are one backend among others. Save files on disk keep their format and load as before.
 
 ### Added
-- `IStorageBackend` with `Load`, `Save`, `Delete` and `Close` by key, and `WithBackend(IStorageBackend)` on the builder.
+- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder.
 - `FileStorageBackend`, the default: one file per storage with `.tmp` and `.bak` files and an optional background writer, as before.
 - `MemoryStorageBackend`, which keeps storages in memory only.
 

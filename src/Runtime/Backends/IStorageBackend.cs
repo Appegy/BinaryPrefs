@@ -19,8 +19,8 @@ namespace Appegy.Storage
         /// <summary> Removes everything saved under the key. </summary>
         void Delete(string key);
 
-        /// <summary> Called after an explicit <see cref="BinaryStorage.Save"/> and when the storage of the key is disposed, possibly many times. Everything saved under the key must have reached its final place when this returns. </summary>
+        /// <summary> Brings everything saved under the key to its final place before returning. A storage calls it after an explicit <see cref="BinaryStorage.Save"/> and when it is disposed. </summary>
         /// <exception cref="Exception"> The saved bytes could not be written. </exception>
-        void Close(string key);
+        void Flush(string key);
     }
 }

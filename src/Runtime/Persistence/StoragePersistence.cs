@@ -57,9 +57,9 @@ namespace Appegy.Storage
             _backend.Save(_key, new ReadOnlySpan<byte>(_stream.GetBuffer(), 0, (int)_stream.Length));
         }
 
-        public void Close()
+        public void Flush()
         {
-            _backend.Close(_key);
+            _backend.Flush(_key);
         }
 
         private bool TryRead(byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageCorruptedException failure)

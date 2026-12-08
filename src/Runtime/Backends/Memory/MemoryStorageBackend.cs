@@ -24,7 +24,7 @@ namespace Appegy.Storage
             _data.Remove(key);
         }
 
-        public void Close(string key)
+        public void Flush(string key)
         {
         }
     }

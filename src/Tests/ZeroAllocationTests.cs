@@ -339,7 +339,7 @@ namespace Appegy.Storage
             public byte[] Load(string key) => null;
             public void Save(string key, ReadOnlySpan<byte> data) => SavedLength = data.Length;
             public void Delete(string key) { }
-            public void Close(string key) { }
+            public void Flush(string key) { }
         }
 
         #endregion

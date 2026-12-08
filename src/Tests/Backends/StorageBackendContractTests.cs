@@ -33,10 +33,10 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenSavedAndClosed_ThenLoadReturnsTheSameBytes()
+        public void WhenSavedAndFlushed_ThenLoadReturnsTheSameBytes()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
-            _backend.Close(Key);
+            _backend.Flush(Key);
 
             _backend.Load(Key).Should().Equal(1, 2, 3);
         }
@@ -46,7 +46,7 @@ namespace Appegy.Storage
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Save(Key, new byte[] { 4, 5 });
-            _backend.Close(Key);
+            _backend.Flush(Key);
 
             _backend.Load(Key).Should().Equal(4, 5);
         }
@@ -56,15 +56,15 @@ namespace Appegy.Storage
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Delete(Key);
-            _backend.Close(Key);
+            _backend.Flush(Key);
 
             _backend.Load(Key).Should().BeNull();
         }
 
         [Test]
-        public void WhenClosedWithoutSave_ThenNothingHappens()
+        public void WhenFlushedWithoutSave_ThenNothingHappens()
         {
-            _backend.Invoking(b => b.Close(Key)).Should().NotThrow();
+            _backend.Invoking(b => b.Flush(Key)).Should().NotThrow();
             _backend.Load(Key).Should().BeNull();
         }
 
@@ -94,7 +94,7 @@ namespace Appegy.Storage
         public void WhenBytesAreUnreadable_AndResetToEmpty_ThenStorageStartsEmpty()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
-            _backend.Close(Key);
+            _backend.Flush(Key);
 
             using var storage = BinaryStorage.Construct(Key)
                 .WithBackend(_backend)
@@ -109,7 +109,7 @@ namespace Appegy.Storage
         public void WhenBytesAreUnreadable_AndThrow_ThenBuildThrows()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
-            _backend.Close(Key);
+            _backend.Flush(Key);
 
             FluentActions.Invoking(() => BinaryStorage.Construct(Key)
                 .WithBackend(_backend)

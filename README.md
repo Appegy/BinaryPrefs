@@ -207,7 +207,7 @@ public sealed class CloudBackend : IStorageBackend
     public byte[] Load(string key) => Cloud.Get(key);                                   // null when nothing is saved
     public void Save(string key, ReadOnlySpan<byte> data) => Cloud.Set(key, data.ToArray());
     public void Delete(string key) => Cloud.Remove(key);
-    public void Close(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
+    public void Flush(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
 }
 
 using var storage = BinaryStorage.Construct("player")
