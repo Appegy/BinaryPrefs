@@ -37,7 +37,13 @@ namespace Appegy.Storage
         /// <summary> Serializes and publishes the given records on the calling thread, the way a storage without a background writer does. </summary>
         internal static void SaveOnDisk(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
-            new StoragePersistence(filePath, new FileStorageBackend(false), sections).Save(data);
+            var backend = new FileStorageBackend(false);
+            if (data.Count == 0)
+            {
+                backend.Delete(filePath);
+                return;
+            }
+            backend.Save(filePath, new StorageSerializer(sections).Serialize(data));
         }
 
         internal static void ReadStorageFile(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)

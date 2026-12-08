@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using UnityEngine.Pool;
+using Debug = UnityEngine.Debug;
 
 namespace Appegy.Storage
 {
@@ -10,7 +11,8 @@ namespace Appegy.Storage
     public partial class BinaryStorage : IDisposable, IBinaryStorage
     {
         private readonly string _key;
-        private readonly StoragePersistence _persistence;
+        private readonly IStorageBackend _backend;
+        private readonly StorageSerializer _serializer;
         private readonly IReadOnlyList<BinarySection> _supportedTypes;
         private readonly Dictionary<Type, int> _sectionIndexByType;
         private readonly Dictionary<string, Record> _data = new();
@@ -45,7 +47,8 @@ namespace Appegy.Storage
                 _sectionIndexByType[supportedTypes[i].Type] = i;
             }
             _decreaseCounter = DecreaseCounter;
-            _persistence = new StoragePersistence(key, backend, supportedTypes);
+            _backend = backend;
+            _serializer = new StorageSerializer(supportedTypes);
         }
 
         #region Events
@@ -299,7 +302,7 @@ namespace Appegy.Storage
         public virtual void Save()
         {
             SaveData();
-            _persistence.Flush();
+            _backend.Flush(_key);
         }
 
         /// <summary> Begins a scope for making multiple changes. </summary>
@@ -660,7 +663,7 @@ namespace Appegy.Storage
             {
                 SaveData();
             }
-            _persistence.Flush();
+            _backend.Flush(_key);
 
             foreach (var record in _data.Values)
             {
@@ -691,21 +694,44 @@ namespace Appegy.Storage
         private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedDataBehaviour corruptedDataBehaviour)
         {
             ThrowIfDisposed();
-            _persistence.Load(_data, keyLoadFailedBehaviour, corruptedDataBehaviour);
+            _serializer.Clear(_data);
+            var bytes = _backend.Load(_key);
+            if (bytes != null && !_serializer.TryDeserialize(_key, bytes, _data, keyLoadFailedBehaviour, out var failure))
+            {
+                switch (corruptedDataBehaviour)
+                {
+                    case CorruptedDataBehaviour.ThrowException:
+                        throw failure;
+                    case CorruptedDataBehaviour.ResetToEmpty:
+                        break;
+                    case CorruptedDataBehaviour.ResetToEmptyWithError:
+                        Debug.LogException(failure);
+                        break;
+                    default:
+                        throw new UnexpectedEnumException(typeof(CorruptedDataBehaviour), corruptedDataBehaviour);
+                }
+            }
             foreach (var pair in _data)
             {
                 TrackCollectionOf(pair.Value, pair.Key);
             }
         }
 
-        /// <summary> Hands the data from memory to the backend. </summary>
+        /// <summary> Hands the data from memory to the backend, or deletes it there when the storage is empty. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         private void SaveData()
         {
             ThrowIfDisposed();
             try
             {
-                _persistence.Save(_data);
+                if (_data.Count == 0)
+                {
+                    _backend.Delete(_key);
+                }
+                else
+                {
+                    _backend.Save(_key, _serializer.Serialize(_data));
+                }
             }
             catch
             {
