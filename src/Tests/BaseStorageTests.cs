@@ -21,12 +21,12 @@ namespace Appegy.Storage
             Backend = new MemoryStorageBackend();
         }
 
-        protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedFileBehaviour corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError)
+        protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedDataBehaviour corruptedDataBehaviour = CorruptedDataBehaviour.ResetToEmptyWithError)
         {
             var builder = BinaryStorage.Construct(StoragePath)
                 .AddPrimitiveTypes()
                 .WithBackend(new FileStorageBackend(saveOnBackgroundThread))
-                .SetCorruptedFileBehaviour(corruptedFileBehaviour);
+                .SetCorruptedDataBehaviour(corruptedDataBehaviour);
             if (autoSave)
             {
                 builder = builder.EnableAutoSaveOnChange();

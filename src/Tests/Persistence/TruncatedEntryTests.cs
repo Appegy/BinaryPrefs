@@ -21,7 +21,7 @@ namespace Appegy.Storage
                 writer.Write(1);
             });
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            Load().Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -36,7 +36,7 @@ namespace Appegy.Storage
                 writer.Write(1);
             });
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            Load().Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -51,7 +51,7 @@ namespace Appegy.Storage
             var bytes = File.ReadAllBytes(StoragePath);
             File.WriteAllBytes(StoragePath, bytes[..(bytes.Length - 8)]);
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            Load().Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -72,7 +72,7 @@ namespace Appegy.Storage
 
         private Action Load()
         {
-            return () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
+            return () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
         }
 
         private void WriteFile(Action<BinaryWriter> write)

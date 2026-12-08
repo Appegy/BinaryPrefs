@@ -1,12 +1,12 @@
 namespace Appegy.Storage
 {
     /// <summary>
-    /// Specifies the behavior when neither the storage file nor its backup can be read on load.
+    /// Specifies the behavior when the bytes a backend returns for a storage cannot be read on load.
     /// </summary>
-    public enum CorruptedFileBehaviour
+    public enum CorruptedDataBehaviour
     {
         /// <summary>
-        /// Throws a <see cref="StorageFileCorruptedException"/> from <c>Build</c>.
+        /// Throws a <see cref="StorageCorruptedException"/> from <c>Build</c>.
         /// </summary>
         ThrowException,
 

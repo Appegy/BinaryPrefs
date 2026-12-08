@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 
 namespace Appegy.Storage
 {
@@ -8,8 +7,8 @@ namespace Appegy.Storage
     /// </summary>
     public class DuplicateTypeSerializerNameException : Exception
     {
-        public DuplicateTypeSerializerNameException(TypeSerializer newSerializer, TypeSerializer existingSerializer, string storagePath)
-            : base($"TypeName collision detected in '{Path.GetFileName(storagePath)}'. " +
+        public DuplicateTypeSerializerNameException(TypeSerializer newSerializer, TypeSerializer existingSerializer, string key)
+            : base($"TypeName collision detected in storage '{key}'. " +
                    $"Attempted: {newSerializer.GetType().Name} (TypeName: '{newSerializer.TypeName}'); " +
                    $"Conflicting: {existingSerializer.GetType().Name} (TypeName: '{existingSerializer.TypeName}').")
         {

@@ -685,12 +685,12 @@ namespace Appegy.Storage
 
         /// <summary> Loads the data from the backend into memory. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-        /// <exception cref="StorageFileCorruptedException"> The bytes from the backend cannot be read and <paramref name="corruptedFileBehaviour"/> is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
+        /// <exception cref="StorageCorruptedException"> The bytes from the backend cannot be read and <paramref name="corruptedDataBehaviour"/> is <see cref="CorruptedDataBehaviour.ThrowException"/>. </exception>
         /// <exception cref="KeyLoadFailedException"> A key failed to load and <paramref name="keyLoadFailedBehaviour"/> is <see cref="KeyLoadFailedBehaviour.ThrowException"/>. </exception>
-        private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
+        private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedDataBehaviour corruptedDataBehaviour)
         {
             ThrowIfDisposed();
-            _persistence.Load(_data, keyLoadFailedBehaviour, corruptedFileBehaviour);
+            _persistence.Load(_data, keyLoadFailedBehaviour, corruptedDataBehaviour);
             foreach (var pair in _data)
             {
                 TrackCollectionOf(pair.Value, pair.Key);

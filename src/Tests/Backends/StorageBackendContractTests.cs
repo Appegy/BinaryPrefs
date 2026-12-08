@@ -89,7 +89,7 @@ namespace Appegy.Storage
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Close(Key);
 
-            using var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ResetToEmpty).Build();
+            using var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmpty).Build();
 
             storage.Keys.Should().BeEmpty();
         }
@@ -100,7 +100,7 @@ namespace Appegy.Storage
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Close(Key);
 
-            FluentActions.Invoking(() => BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build()).Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build()).Should().Throw<StorageCorruptedException>();
         }
     }
 

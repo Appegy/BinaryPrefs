@@ -10,7 +10,7 @@ using UnityEngine.TestTools;
 
 namespace Appegy.Storage
 {
-    public class CorruptedFileBehaviourTests : BaseStorageTests
+    public class CorruptedDataBehaviourTests : BaseStorageTests
     {
         private static readonly byte[] NegativeStringLength = { 0xFF, 0xFF, 0xFF, 0xFF, 0x0F };
 
@@ -25,11 +25,11 @@ namespace Appegy.Storage
             "TooLargeRecordSize",
         };
 
-        private static readonly CorruptedFileBehaviour[] Behaviours =
+        private static readonly CorruptedDataBehaviour[] Behaviours =
         {
-            CorruptedFileBehaviour.ThrowException,
-            CorruptedFileBehaviour.ResetToEmpty,
-            CorruptedFileBehaviour.ResetToEmptyWithError,
+            CorruptedDataBehaviour.ThrowException,
+            CorruptedDataBehaviour.ResetToEmpty,
+            CorruptedDataBehaviour.ResetToEmptyWithError,
         };
 
         [TestCaseSource(nameof(Damages))]
@@ -39,7 +39,7 @@ namespace Appegy.Storage
             File.WriteAllBytes(BackupPath, healthy);
             File.WriteAllBytes(StoragePath, Damaged(damage, healthy));
 
-            using var storage = Open(corruptedFileBehaviour: CorruptedFileBehaviour.ThrowException);
+            using var storage = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException);
 
             storage.Get<int>("generation").Should().Be(1);
         }
@@ -49,7 +49,7 @@ namespace Appegy.Storage
         {
             File.WriteAllBytes(StoragePath, Damaged(damage, Healthy()));
 
-            FluentActions.Invoking(() => Open(corruptedFileBehaviour: CorruptedFileBehaviour.ThrowException).Dispose()).Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
             File.Exists(StoragePath).Should().BeFalse();
         }
@@ -59,7 +59,7 @@ namespace Appegy.Storage
         {
             PutDamagedStorageAndBackup();
 
-            FluentActions.Invoking(() => Open(corruptedFileBehaviour: CorruptedFileBehaviour.ThrowException).Dispose()).Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
             ShouldLeaveNoDamagedFile();
         }
@@ -69,7 +69,7 @@ namespace Appegy.Storage
         {
             PutDamagedStorageAndBackup();
 
-            using (var storage = Open(corruptedFileBehaviour: CorruptedFileBehaviour.ResetToEmpty))
+            using (var storage = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ResetToEmpty))
             {
                 storage.Keys.Count.Should().Be(0);
             }
@@ -84,7 +84,7 @@ namespace Appegy.Storage
             PutDamagedStorageAndBackup();
 
             LogAssert.Expect(LogType.Exception, new Regex("invalid string length"));
-            using (var storage = Open(corruptedFileBehaviour: CorruptedFileBehaviour.ResetToEmptyWithError))
+            using (var storage = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ResetToEmptyWithError))
             {
                 storage.Keys.Count.Should().Be(0);
             }
@@ -109,16 +109,16 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenStorageCannotBeOpened_ThenErrorReachesCallerAndFileIsKept([ValueSource(nameof(Behaviours))] CorruptedFileBehaviour behaviour)
+        public void WhenStorageCannotBeOpened_ThenErrorReachesCallerAndFileIsKept([ValueSource(nameof(Behaviours))] CorruptedDataBehaviour behaviour)
         {
             File.WriteAllBytes(StoragePath, Healthy());
 
             using (new FileStream(StoragePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                FluentActions.Invoking(() => Open(corruptedFileBehaviour: behaviour).Dispose()).Should().Throw<IOException>();
+                FluentActions.Invoking(() => Open(corruptedDataBehaviour: behaviour).Dispose()).Should().Throw<IOException>();
             }
 
-            using var storage = Open(corruptedFileBehaviour: CorruptedFileBehaviour.ThrowException);
+            using var storage = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException);
             storage.Get<int>("generation").Should().Be(1);
         }
 

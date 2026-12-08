@@ -5,7 +5,7 @@ namespace Appegy.Storage
     /// <summary> Keeps the bytes of every <see cref="BinaryStorage"/> built on it, each under the key the storage was constructed with. </summary>
     /// <remarks>
     /// The storage serializes its records and hands the bytes over; where and when they physically land is up to the backend.
-    /// The storage never deletes data on its own: when the bytes of a key cannot be read, it reports them through <see cref="CorruptedFileBehaviour"/> and leaves them to the backend.
+    /// The storage never deletes data on its own: when the bytes of a key cannot be read, it reports them through <see cref="CorruptedDataBehaviour"/> and leaves them to the backend.
     /// </remarks>
     public interface IStorageBackend
     {

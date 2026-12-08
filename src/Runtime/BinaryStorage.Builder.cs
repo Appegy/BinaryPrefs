@@ -42,7 +42,7 @@ namespace Appegy.Storage
             private bool _autoSave;
             private MissingKeyBehavior _missingKeyBehavior = MissingKeyBehavior.InitializeWithDefaultValue;
             private TypeMismatchBehaviour _typeMismatchBehaviour = TypeMismatchBehaviour.ThrowException;
-            private CorruptedFileBehaviour _corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError;
+            private CorruptedDataBehaviour _corruptedDataBehaviour = CorruptedDataBehaviour.ResetToEmptyWithError;
 
             internal Builder(string key)
             {
@@ -86,11 +86,11 @@ namespace Appegy.Storage
 
             /// <summary> Specifies the behavior when the bytes the backend returns cannot be read on load. </summary>
             /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file and removes the files it cannot read, so the next load starts clean. An error the backend throws while loading is not corrupted data: it always reaches the caller. </remarks>
-            /// <param name="behavior">The corrupted file behavior.</param>
+            /// <param name="behavior">The corrupted data behavior.</param>
             /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
-            public Builder SetCorruptedFileBehaviour(CorruptedFileBehaviour behavior)
+            public Builder SetCorruptedDataBehaviour(CorruptedDataBehaviour behavior)
             {
-                _corruptedFileBehaviour = behavior;
+                _corruptedDataBehaviour = behavior;
                 return this;
             }
 
@@ -237,7 +237,7 @@ namespace Appegy.Storage
             /// <returns>The configured <see cref="BinaryStorage"/> instance.</returns>
             /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
             /// <exception cref="System.Exception"> The backend failed to load the storage. </exception>
-            /// <exception cref="StorageFileCorruptedException"> The bytes from the backend cannot be read and the corrupted file behavior is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
+            /// <exception cref="StorageCorruptedException"> The bytes from the backend cannot be read and the corrupted data behavior is <see cref="CorruptedDataBehaviour.ThrowException"/>. </exception>
             /// <exception cref="KeyLoadFailedException"> A key failed to load and <paramref name="keyLoadFailedBehaviour"/> is <see cref="KeyLoadFailedBehaviour.ThrowException"/>. </exception>
             public BinaryStorage Build(KeyLoadFailedBehaviour keyLoadFailedBehaviour = KeyLoadFailedBehaviour.IgnoreWithWarning)
             {
@@ -245,7 +245,7 @@ namespace Appegy.Storage
                 storage.AutoSave = _autoSave;
                 storage.MissingKeyBehavior = _missingKeyBehavior;
                 storage.TypeMismatchBehaviour = _typeMismatchBehaviour;
-                storage.LoadData(keyLoadFailedBehaviour, _corruptedFileBehaviour);
+                storage.LoadData(keyLoadFailedBehaviour, _corruptedDataBehaviour);
                 return storage;
             }
         }

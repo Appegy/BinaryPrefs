@@ -22,7 +22,7 @@ namespace Appegy.Storage
             _writer = new BinaryWriter(_stream, Encoding.UTF8);
         }
 
-        public void Load(Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
+        public void Load(Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedDataBehaviour corruptedDataBehaviour)
         {
             Clear(data);
             var bytes = _backend.Load(_key);
@@ -31,17 +31,17 @@ namespace Appegy.Storage
                 return;
             }
 
-            switch (corruptedFileBehaviour)
+            switch (corruptedDataBehaviour)
             {
-                case CorruptedFileBehaviour.ThrowException:
+                case CorruptedDataBehaviour.ThrowException:
                     throw failure;
-                case CorruptedFileBehaviour.ResetToEmpty:
+                case CorruptedDataBehaviour.ResetToEmpty:
                     break;
-                case CorruptedFileBehaviour.ResetToEmptyWithError:
+                case CorruptedDataBehaviour.ResetToEmptyWithError:
                     Debug.LogException(failure);
                     break;
                 default:
-                    throw new UnexpectedEnumException(typeof(CorruptedFileBehaviour), corruptedFileBehaviour);
+                    throw new UnexpectedEnumException(typeof(CorruptedDataBehaviour), corruptedDataBehaviour);
             }
         }
 
@@ -62,7 +62,7 @@ namespace Appegy.Storage
             _backend.Close(_key);
         }
 
-        private bool TryRead(byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageFileCorruptedException failure)
+        private bool TryRead(byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageCorruptedException failure)
         {
             using var stream = new MemoryStream(bytes, false);
             try
@@ -74,7 +74,7 @@ namespace Appegy.Storage
             catch (Exception exception) when (exception is not KeyLoadFailedException)
             {
                 Clear(data);
-                failure = exception as StorageFileCorruptedException ?? new StorageFileCorruptedException(_key, exception.Message, exception);
+                failure = exception as StorageCorruptedException ?? new StorageCorruptedException(_key, exception.Message, exception);
                 return false;
             }
         }
