@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- `SaveJsonCopyForDebug` on the builder and on `BinaryStorage`, with the JSON debug copy next to the storage file. `BinaryStorage.Delete` no longer deletes a `.json` file left by an earlier version.
+- The empty `BinaryPrefsExplorer` editor window and the `Appegy.BinaryStorage.Editor` assembly.
+- The Editor check that threw when a storage was opened or deleted while another storage was open on the same path.
+
 ## [1.2.1] - 2026-10-06
 
 ### Added
