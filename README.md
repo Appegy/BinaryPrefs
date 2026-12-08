@@ -220,7 +220,7 @@ using var storage = BinaryStorage.Construct("player")
     .Build();
 ```
 
-The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default`; for any other backend call its `Delete(key)`.
+The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as `FileStorageBackend` does with its `.bak` file. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default`; for any other backend call its `Delete(key)`.
 
 ## Change events
 

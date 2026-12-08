@@ -6,6 +6,7 @@ namespace Appegy.Storage
     /// <remarks>
     /// The storage serializes its records and hands the bytes over; where and when they physically land is up to the backend.
     /// The storage never deletes data on its own: when the bytes of a key cannot be read, it reports them through <see cref="CorruptedDataBehaviour"/> and leaves them to the backend.
+    /// When it resets to empty instead of throwing, its next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as <see cref="FileStorageBackend"/> does with its <c>.bak</c> file.
     /// </remarks>
     public interface IStorageBackend
     {
