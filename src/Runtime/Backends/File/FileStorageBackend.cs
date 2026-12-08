@@ -18,8 +18,8 @@ namespace Appegy.Storage
         public static FileStorageBackend Default { get; } = new();
 
         /// <param name="writeOnBackgroundThread">
-        /// Whether files are written on a shared background thread. A save then only copies the bytes and returns, and <see cref="Flush"/> waits for the write.
-        /// Without it every save writes the file before returning.
+        /// Whether files are written on a shared background thread. A save or delete then only queues the change and returns, and <see cref="Flush"/> waits for it.
+        /// Without it every save and delete changes the files before returning.
         /// </param>
         public FileStorageBackend(bool writeOnBackgroundThread = true)
         {
@@ -38,7 +38,7 @@ namespace Appegy.Storage
 
         public void Delete(string key)
         {
-            FileOf(key).Delete();
+            FileOf(key).Delete(_writeOnBackgroundThread);
         }
 
         public void Flush(string key)

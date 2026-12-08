@@ -10,21 +10,18 @@ namespace Appegy.Storage
     /// </remarks>
     public interface IStorageBackend
     {
-        /// <summary> Returns the bytes last saved under the key, also when they are not flushed yet, or <c>null</c> when there are none. </summary>
+        /// <summary> Returns the bytes last saved under the key, or <c>null</c> when there are none or they were deleted, also before <see cref="Flush"/>. </summary>
         byte[] Load(string key);
 
-        /// <summary> Saves the bytes under the key, replacing what was there. </summary>
-        /// <remarks>
-        /// The span is only valid during the call. An empty span comes from a storage without records: remove what is kept under the key, so that <see cref="Load"/> returns <c>null</c>.
-        /// The removal may be deferred like any save, in order with the other saves of the key.
-        /// </remarks>
+        /// <summary> Saves the bytes under the key, replacing what was there. It may complete later; <see cref="Flush"/> makes it final. </summary>
+        /// <remarks> The span is only valid during the call. It is never empty: a storage without records calls <see cref="Delete"/> instead. </remarks>
         void Save(string key, ReadOnlySpan<byte> data);
 
-        /// <summary> Removes everything saved under the key, also saves not flushed yet, before returning. A storage never calls it: it is for code that deletes a storage. </summary>
+        /// <summary> Removes everything saved under the key. It may complete later, in order with the saves of the key; <see cref="Flush"/> makes it final. </summary>
         void Delete(string key);
 
-        /// <summary> Brings everything saved under the key to its final place before returning. A storage calls it after an explicit <see cref="BinaryStorage.Save"/> and when it is disposed. </summary>
-        /// <exception cref="Exception"> The saved bytes could not be written. </exception>
+        /// <summary> Makes every <see cref="Save"/> and <see cref="Delete"/> of the key final before returning. A storage calls it after an explicit <see cref="BinaryStorage.Save"/> and when it is disposed. </summary>
+        /// <exception cref="Exception"> The saved bytes could not be written or removed. </exception>
         void Flush(string key);
     }
 }

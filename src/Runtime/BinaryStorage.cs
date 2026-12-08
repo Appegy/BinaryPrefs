@@ -709,14 +709,21 @@ namespace Appegy.Storage
             }
         }
 
-        /// <summary> Hands the data from memory to the backend, as no bytes when the storage is empty. </summary>
+        /// <summary> Hands the data from memory to the backend, or deletes it there when the storage is empty. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         private void SaveData()
         {
             ThrowIfDisposed();
             try
             {
-                _backend.Save(_key, _data.Count == 0 ? ReadOnlySpan<byte>.Empty : _format.Write(_data));
+                if (_data.Count == 0)
+                {
+                    _backend.Delete(_key);
+                }
+                else
+                {
+                    _backend.Save(_key, _format.Write(_data));
+                }
             }
             catch
             {

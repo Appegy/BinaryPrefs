@@ -26,11 +26,12 @@ namespace Appegy.Storage
             return new Builder(key);
         }
 
-        /// <summary> Deletes the storage kept by <see cref="FileStorageBackend.Default"/> under the key: the storage file and its <c>.bak</c> and <c>.tmp</c> files. Call <see cref="IStorageBackend.Delete"/> for any other backend. </summary>
+        /// <summary> Deletes the storage kept by <see cref="FileStorageBackend.Default"/> under the key: the storage file and its <c>.bak</c> and <c>.tmp</c> files, before returning. For any other backend call <see cref="IStorageBackend.Delete"/> and then <see cref="IStorageBackend.Flush"/>. </summary>
         /// <param name="key">The file path of the storage.</param>
         public static void Delete(string key)
         {
             FileStorageBackend.Default.Delete(key);
+            FileStorageBackend.Default.Flush(key);
         }
 
         /// <summary> Provides a fluent interface for configuring and building a <see cref="BinaryStorage"/> instance. </summary>

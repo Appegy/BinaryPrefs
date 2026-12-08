@@ -16,11 +16,6 @@ namespace Appegy.Storage
 
         public void Save(string key, ReadOnlySpan<byte> data)
         {
-            if (data.IsEmpty)
-            {
-                _data.Remove(key);
-                return;
-            }
             _data[key] = data.ToArray();
         }
 

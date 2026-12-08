@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using FluentAssertions;
 using NUnit.Framework;
@@ -18,13 +17,14 @@ namespace Appegy.Storage
         public void CreateFreshBackend()
         {
             _backend = CreateBackend();
-            _backend.Delete(Key);
+            DeleteKey();
         }
 
         [TearDown]
         public void DeleteKey()
         {
             _backend.Delete(Key);
+            _backend.Flush(Key);
         }
 
         [Test]
@@ -74,15 +74,42 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenSavedEmpty_ThenLoadReturnsNull()
+        public void WhenDeletedWithoutFlush_ThenLoadReturnsNull()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Flush(Key);
 
-            _backend.Save(Key, ReadOnlySpan<byte>.Empty);
-            _backend.Load(Key).Should().BeNull();
+            _backend.Delete(Key);
 
+            _backend.Load(Key).Should().BeNull();
+        }
+
+        [Test]
+        public void WhenSavedAfterDelete_ThenLoadReturnsTheNewBytes()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Flush(Key);
+
+            _backend.Delete(Key);
+            _backend.Save(Key, new byte[] { 4, 5 });
+            _backend.Flush(Key);
+
+            _backend.Load(Key).Should().Equal(4, 5);
+        }
+
+        [Test]
+        public void WhenStorageEmptied_ThenBackendKeepsNoData()
+        {
+            using (var storage = BinaryStorage.Construct(Key)
+                .WithBackend(_backend)
+                .AddPrimitiveTypes()
+                .EnableAutoSaveOnChange()
+                .Build())
+            {
+                storage.Set("score", 7);
+                storage.RemoveAll();
+            }
+
             _backend.Load(Key).Should().BeNull();
         }
 
@@ -188,5 +215,16 @@ namespace Appegy.Storage
         protected override string Key => Path.Combine(Application.temporaryCachePath, "contract.bin");
 
         protected override IStorageBackend CreateBackend() => new FileStorageBackend(false);
+
+        [Test]
+        public void WhenDeleted_ThenFileIsGoneBeforeFlush()
+        {
+            var backend = CreateBackend();
+            backend.Save(Key, new byte[] { 1, 2, 3 });
+
+            backend.Delete(Key);
+
+            File.Exists(Key).Should().BeFalse();
+        }
     }
 }

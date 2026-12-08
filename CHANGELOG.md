@@ -6,31 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
 ## [Unreleased]
-Where a storage keeps its bytes is now pluggable: the builder takes an `IStorageBackend`, and files are one backend among others. Save files on disk keep their format and load as before.
+Storages keep their bytes in a pluggable `IStorageBackend`. Save files keep their format.
 
 ### Added
-- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder. A storage without records saves empty bytes, which the backend takes as a removal of the key.
-- `FileStorageBackend`, the default: one file per storage with `.tmp` and `.bak` files and an optional background writer, as before.
-- `MemoryStorageBackend`, which keeps storages in memory only.
+- `IStorageBackend` and `WithBackend` on the builder.
+- `FileStorageBackend` (the default, same files as before) and `MemoryStorageBackend`.
 
 ### Changed
-- `BinaryStorage.Delete` drops writes still queued for the file, so they can no longer bring the file back after the delete.
-- A key that appears twice in a storage file makes the file corrupted even when one of its records fails to load. Before, the other copy was loaded.
-- Renamed `StorageFileCorruptedException` to `StorageCorruptedException`, `CorruptedFileBehaviour` to `CorruptedDataBehaviour` and `SetCorruptedFileBehaviour` to `SetCorruptedDataBehaviour`. Exception messages name the storage key instead of the file.
-- `Construct`, `Get` and `Delete` take a `key` parameter instead of `filePath`; for the file backend it is the file path, as before.
-- When a background write fails, `Dispose()` writes those bytes again, also without auto-save.
+- Renamed `StorageFileCorruptedException` to `StorageCorruptedException` and `CorruptedFileBehaviour` to `CorruptedDataBehaviour`, with its builder setter.
+- `Construct`, `Get` and `Delete` take `key` instead of `filePath`.
 
 ### Removed
-- `SaveOnBackgroundThread(bool)` on the builder. Pass `new FileStorageBackend(writeOnBackgroundThread: false)` to `WithBackend` instead.
-- `SaveJsonCopyForDebug` on the builder and on `BinaryStorage`, with the JSON debug copy next to the storage file. `BinaryStorage.Delete` no longer deletes a `.json` file left by an earlier version.
-- The empty `BinaryPrefsExplorer` editor window and the `Appegy.BinaryStorage.Editor` assembly.
-- The Editor check that threw when a storage was opened or deleted while another storage was open on the same path.
+- `SaveOnBackgroundThread`. Use `new FileStorageBackend(writeOnBackgroundThread: false)`.
+- `SaveJsonCopyForDebug`.
+- The empty `BinaryPrefsExplorer` window.
+- The Editor check for a storage opened twice.
 
 ### Fixed
-- Two storages built from one builder no longer share type bookkeeping. Before, disposing or emptying one of them made the other save its keys without their type names, and those keys were lost on the next load.
-- With the background writer, a storage opened on a path whose last save is not written yet loads those bytes instead of the older file.
-- `Dispose()` that fails to write the data still disposes the storage and its collections before the exception reaches the caller. Before, the storage stayed open.
-- A damaged string length in the saved bytes fails that key like a truncated value. Before, it could allocate up to 2 GB first.
+- Two storages built from one builder could lose each other's keys.
+- A damaged string length in a save could allocate up to 2 GB.
 
 ## [1.2.1] - 2026-10-06
 
