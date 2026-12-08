@@ -81,6 +81,17 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenLoadedBytesAreChanged_ThenSavedBytesStayIntact()
+        {
+            var backend = new MemoryStorageBackend();
+            backend.Save("player", new byte[] { 1, 2, 3 });
+
+            backend.Load("player")[0] = 9;
+
+            backend.Load("player").Should().Equal(1, 2, 3);
+        }
+
+        [Test]
         public void WhenNullBackendGiven_ThenBuilderThrows()
         {
             FluentActions.Invoking(() => BinaryStorage.Construct("player").WithBackend(null)).Should().Throw<ArgumentNullException>();
