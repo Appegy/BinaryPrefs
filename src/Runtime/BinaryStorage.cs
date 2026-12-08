@@ -643,7 +643,7 @@ namespace Appegy.Storage
 
         #region Dispose
 
-        /// <summary> Saves unsaved data when auto-save is on, waits until the backend holds everything saved, disposes the stored collections and releases the storage. </summary>
+        /// <summary> Saves unsaved data when auto-save is on, waits until the backend holds everything saved, disposes the stored collections and releases the storage. When saving throws, the storage is still released and the exception reaches the caller. </summary>
         public virtual void Dispose()
         {
             if (IsDisposed)
@@ -651,24 +651,29 @@ namespace Appegy.Storage
                 return;
             }
 
-            if (AutoSave && _hasUnsavedChanges)
+            try
             {
-                SaveData();
+                if (AutoSave && _hasUnsavedChanges)
+                {
+                    SaveData();
+                }
+                _backend.Flush(_key);
             }
-            _backend.Flush(_key);
-
-            foreach (var record in _data.Values)
+            finally
             {
-                UntrackCollectionOf(record);
+                foreach (var record in _data.Values)
+                {
+                    UntrackCollectionOf(record);
+                }
+
+                OnKeyAdded = null;
+                OnKeyChanged = null;
+                OnKeyRemoved = null;
+
+                _data.Clear();
+
+                IsDisposed = true;
             }
-
-            OnKeyAdded = null;
-            OnKeyChanged = null;
-            OnKeyRemoved = null;
-
-            _data.Clear();
-
-            IsDisposed = true;
         }
 
         #endregion
