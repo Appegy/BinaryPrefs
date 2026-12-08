@@ -1,0 +1,127 @@
+using System.IO;
+using FluentAssertions;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Appegy.Storage
+{
+    public abstract class StorageBackendContractTests
+    {
+        private IStorageBackend _backend;
+
+        protected abstract string Key { get; }
+
+        protected abstract IStorageBackend CreateBackend();
+
+        [SetUp]
+        public void CreateFreshBackend()
+        {
+            _backend = CreateBackend();
+            _backend.Delete(Key);
+        }
+
+        [TearDown]
+        public void DeleteKey()
+        {
+            _backend.Delete(Key);
+        }
+
+        [Test]
+        public void WhenKeyWasNeverSaved_ThenLoadReturnsNull()
+        {
+            _backend.Load(Key).Should().BeNull();
+        }
+
+        [Test]
+        public void WhenSavedAndClosed_ThenLoadReturnsTheSameBytes()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Close(Key);
+
+            _backend.Load(Key).Should().Equal(1, 2, 3);
+        }
+
+        [Test]
+        public void WhenSavedTwice_ThenLastBytesWin()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Save(Key, new byte[] { 4, 5 });
+            _backend.Close(Key);
+
+            _backend.Load(Key).Should().Equal(4, 5);
+        }
+
+        [Test]
+        public void WhenDeletedAfterSave_ThenLoadReturnsNull()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Delete(Key);
+            _backend.Close(Key);
+
+            _backend.Load(Key).Should().BeNull();
+        }
+
+        [Test]
+        public void WhenClosedWithoutSave_ThenNothingHappens()
+        {
+            _backend.Invoking(b => b.Close(Key)).Should().NotThrow();
+            _backend.Load(Key).Should().BeNull();
+        }
+
+        [Test]
+        public void WhenStorageReopened_ThenItsValuesAreRestored()
+        {
+            using (var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().EnableAutoSaveOnChange().Build())
+            {
+                storage.Set("int", 42);
+                storage.Set("string", "value");
+            }
+
+            using var reopened = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().Build();
+
+            reopened.Get<int>("int").Should().Be(42);
+            reopened.Get<string>("string").Should().Be("value");
+        }
+
+        [Test]
+        public void WhenBytesAreUnreadable_AndResetToEmpty_ThenStorageStartsEmpty()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Close(Key);
+
+            using var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ResetToEmpty).Build();
+
+            storage.Keys.Should().BeEmpty();
+        }
+
+        [Test]
+        public void WhenBytesAreUnreadable_AndThrow_ThenBuildThrows()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Close(Key);
+
+            FluentActions.Invoking(() => BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build()).Should().Throw<StorageFileCorruptedException>();
+        }
+    }
+
+    public class MemoryStorageBackendContractTests : StorageBackendContractTests
+    {
+        protected override string Key => "contract";
+
+        protected override IStorageBackend CreateBackend() => new MemoryStorageBackend();
+    }
+
+    public class FileStorageBackendContractTests : StorageBackendContractTests
+    {
+        protected override string Key => Path.Combine(Application.temporaryCachePath, "contract.bin");
+
+        protected override IStorageBackend CreateBackend() => new FileStorageBackend();
+    }
+
+    public class SynchronousFileStorageBackendContractTests : StorageBackendContractTests
+    {
+        protected override string Key => Path.Combine(Application.temporaryCachePath, "contract.bin");
+
+        protected override IStorageBackend CreateBackend() => new FileStorageBackend(false);
+    }
+}
