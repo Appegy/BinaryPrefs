@@ -205,7 +205,11 @@ Any other place - a platform save API, a cloud key-value store - takes a class w
 public sealed class CloudBackend : IStorageBackend
 {
     public byte[] Load(string key) => Cloud.Get(key);                                   // null when nothing is saved
-    public void Save(string key, ReadOnlySpan<byte> data) => Cloud.Set(key, data.ToArray());
+    public void Save(string key, ReadOnlySpan<byte> data)
+    {
+        if (data.IsEmpty) Cloud.Remove(key);                                            // the storage has no records
+        else Cloud.Set(key, data.ToArray());
+    }
     public void Delete(string key) => Cloud.Remove(key);
     public void Flush(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
 }

@@ -9,12 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Where a storage keeps its bytes is now pluggable: the builder takes an `IStorageBackend`, and files are one backend among others. Save files on disk keep their format and load as before.
 
 ### Added
-- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder.
+- `IStorageBackend` with `Load`, `Save`, `Delete` and `Flush` by key, and `WithBackend(IStorageBackend)` on the builder. A storage without records saves empty bytes, which the backend takes as a removal of the key.
 - `FileStorageBackend`, the default: one file per storage with `.tmp` and `.bak` files and an optional background writer, as before.
 - `MemoryStorageBackend`, which keeps storages in memory only.
 
 ### Changed
-- With the background writer, a storage that becomes empty deletes its files on the calling thread, after any write in progress.
 - `BinaryStorage.Delete` drops writes still queued for the file, so they can no longer bring the file back after the delete.
 - A key that appears twice in a storage file makes the file corrupted even when one of its records fails to load. Before, the other copy was loaded.
 - Renamed `StorageFileCorruptedException` to `StorageCorruptedException`, `CorruptedFileBehaviour` to `CorruptedDataBehaviour` and `SetCorruptedFileBehaviour` to `SetCorruptedDataBehaviour`. Exception messages name the storage key instead of the file.

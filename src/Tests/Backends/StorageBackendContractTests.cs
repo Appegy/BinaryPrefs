@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using FluentAssertions;
 using NUnit.Framework;
@@ -69,6 +70,19 @@ namespace Appegy.Storage
             _backend.Delete(Key);
             _backend.Flush(Key);
 
+            _backend.Load(Key).Should().BeNull();
+        }
+
+        [Test]
+        public void WhenSavedEmpty_ThenLoadReturnsNull()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Flush(Key);
+
+            _backend.Save(Key, ReadOnlySpan<byte>.Empty);
+            _backend.Load(Key).Should().BeNull();
+
+            _backend.Flush(Key);
             _backend.Load(Key).Should().BeNull();
         }
 

@@ -65,9 +65,38 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenStorageEmptied_ThenItSavesEmptyBytesInsteadOfDeleting()
+        {
+            var backend = new DeleteRejectingBackend();
+            using var storage = BinaryStorage.Construct("player")
+                .WithBackend(backend)
+                .AddPrimitiveTypes()
+                .EnableAutoSaveOnChange()
+                .Build();
+            storage.Set("score", 7);
+
+            storage.Invoking(s => s.Remove("score")).Should().NotThrow();
+
+            backend.Load("player").Should().BeNull();
+        }
+
+        [Test]
         public void WhenNullBackendGiven_ThenBuilderThrows()
         {
             FluentActions.Invoking(() => BinaryStorage.Construct("player").WithBackend(null)).Should().Throw<ArgumentNullException>();
+        }
+
+        private sealed class DeleteRejectingBackend : IStorageBackend
+        {
+            private readonly MemoryStorageBackend _inner = new();
+
+            public byte[] Load(string key) => _inner.Load(key);
+
+            public void Save(string key, ReadOnlySpan<byte> data) => _inner.Save(key, data);
+
+            public void Delete(string key) => throw new InvalidOperationException();
+
+            public void Flush(string key) => _inner.Flush(key);
         }
     }
 }

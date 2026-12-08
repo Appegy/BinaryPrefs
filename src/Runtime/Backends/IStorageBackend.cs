@@ -13,10 +13,13 @@ namespace Appegy.Storage
         byte[] Load(string key);
 
         /// <summary> Saves the bytes under the key, replacing what was there. </summary>
-        /// <remarks> The span is only valid during the call. It is never empty: a storage without records calls <see cref="Delete"/> instead. </remarks>
+        /// <remarks>
+        /// The span is only valid during the call. An empty span comes from a storage without records: remove what is kept under the key, so that <see cref="Load"/> returns <c>null</c>.
+        /// The removal may be deferred like any save, in order with the other saves of the key.
+        /// </remarks>
         void Save(string key, ReadOnlySpan<byte> data);
 
-        /// <summary> Removes everything saved under the key. </summary>
+        /// <summary> Removes everything saved under the key, also saves not flushed yet, before returning. A storage never calls it: it is for code that deletes a storage. </summary>
         void Delete(string key);
 
         /// <summary> Brings everything saved under the key to its final place before returning. A storage calls it after an explicit <see cref="BinaryStorage.Save"/> and when it is disposed. </summary>
