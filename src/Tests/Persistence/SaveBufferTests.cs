@@ -144,7 +144,7 @@ namespace Appegy.Storage
 
         private static byte[] SerializeIntoBuffer(IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
-            return new StorageSerializer(sections).Serialize(data).ToArray();
+            return new StorageFormat(sections).Write(data).ToArray();
         }
 
         private static byte[] SerializeAsBeforeRefactor(IReadOnlyList<BinarySection> sections, IReadOnlyDictionary<string, Record> data)

@@ -159,7 +159,8 @@ namespace Appegy.Storage
             var sections = new List<BinarySection> { new TypedBinarySection<int>(Int32Serializer.Shared) };
 
             StorageFormat.IsStructurallyValid(bytes).Should().BeFalse();
-            FluentActions.Invoking(() => StorageFormat.Read("key", new MemoryStream(bytes), sections, new Dictionary<string, Record>(), KeyLoadFailedBehaviour.Ignore)).Should().Throw<StorageCorruptedException>();
+            new StorageFormat(sections).TryRead("key", bytes, new Dictionary<string, Record>(), KeyLoadFailedBehaviour.Ignore, out var failure).Should().BeFalse();
+            failure.Should().BeOfType<StorageCorruptedException>();
         }
 
         [Test]

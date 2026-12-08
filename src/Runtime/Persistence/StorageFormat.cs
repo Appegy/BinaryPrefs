@@ -6,14 +6,31 @@ using UnityEngine;
 
 namespace Appegy.Storage
 {
-    internal static class StorageFormat
+    internal sealed class StorageFormat
     {
         private const string UnknownTypeName = "<unknown>";
         private const int MinimumRecordSize = 13;
 
+        private readonly IReadOnlyList<BinarySection> _sections;
+        private readonly MemoryStream _stream = new();
+        private readonly BinaryWriter _writer;
+
+        public StorageFormat(IReadOnlyList<BinarySection> sections)
+        {
+            _sections = sections;
+            _writer = new BinaryWriter(_stream, Encoding.UTF8);
+        }
+
         #region Write
 
-        internal static void Write(BinaryWriter writer, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
+        public ReadOnlySpan<byte> Write(Dictionary<string, Record> data)
+        {
+            _stream.SetLength(0);
+            Write(_writer, _sections, data);
+            return new ReadOnlySpan<byte>(_stream.GetBuffer(), 0, (int)_stream.Length);
+        }
+
+        private static void Write(BinaryWriter writer, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
             var stream = writer.BaseStream;
 
@@ -66,23 +83,27 @@ namespace Appegy.Storage
 
         #region Read
 
-        internal static bool IsStructurallyValid(byte[] bytes)
+        public bool TryRead(string storageKey, byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageCorruptedException failure)
         {
             try
             {
-                using var stream = new MemoryStream(bytes, false);
-                using var reader = new BinaryReader(stream, Encoding.UTF8, true);
-                ReadHeader(string.Empty, Array.Empty<BinarySection>(), reader, out var recordCount);
-                var keys = new HashSet<string>();
-                for (var i = 0; i < recordCount; i++)
-                {
-                    var header = ReadRecordHeader(string.Empty, reader, stream.Length);
-                    if (!keys.Add(header.Key))
-                    {
-                        return false;
-                    }
-                    stream.Position = header.ValuePosition + header.Size;
-                }
+                Read(storageKey, bytes, _sections, data, keyLoadFailedBehaviour);
+                failure = null;
+                return true;
+            }
+            catch (Exception exception) when (exception is not KeyLoadFailedException)
+            {
+                data.Clear();
+                failure = exception as StorageCorruptedException ?? new StorageCorruptedException(storageKey, exception.Message, exception);
+                return false;
+            }
+        }
+
+        public static bool IsStructurallyValid(byte[] bytes)
+        {
+            try
+            {
+                Read(string.Empty, bytes, Array.Empty<BinarySection>(), null, KeyLoadFailedBehaviour.Ignore);
                 return true;
             }
             catch (Exception)
@@ -91,13 +112,14 @@ namespace Appegy.Storage
             }
         }
 
-        internal static void Read(string storageKey, Stream stream, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        private static void Read(string storageKey, byte[] bytes, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
         {
-            using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+            using var stream = new MemoryStream(bytes, false);
+            using var reader = new BinaryReader(stream, Encoding.UTF8);
 
             var fileSections = ReadHeader(storageKey, sections, reader, out var recordCount);
             var length = stream.Length;
-            data.EnsureCapacity((int)Math.Min(recordCount, (length - stream.Position) / MinimumRecordSize));
+            data?.EnsureCapacity((int)Math.Min(recordCount, (length - stream.Position) / MinimumRecordSize));
             var keys = new HashSet<string>();
 
             for (var i = 0; i < recordCount; i++)
@@ -107,7 +129,7 @@ namespace Appegy.Storage
                 {
                     throw new StorageCorruptedException(storageKey, $"Duplicate key '{header.Key}'");
                 }
-                if (!TryReadRecord(storageKey, fileSections, data, reader, header, keyLoadFailedBehaviour))
+                if (data == null || !TryReadRecord(storageKey, fileSections, data, reader, header, keyLoadFailedBehaviour))
                 {
                     stream.Position = Math.Min(header.ValuePosition + header.Size, length);
                 }

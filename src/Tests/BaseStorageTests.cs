@@ -43,13 +43,15 @@ namespace Appegy.Storage
                 backend.Delete(filePath);
                 return;
             }
-            backend.Save(filePath, new StorageSerializer(sections).Serialize(data));
+            backend.Save(filePath, new StorageFormat(sections).Write(data));
         }
 
         internal static void ReadStorageFile(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
         {
-            using var stream = new MemoryStream(File.ReadAllBytes(filePath), false);
-            StorageFormat.Read(filePath, stream, sections, data, keyLoadFailedBehaviour);
+            if (!new StorageFormat(sections).TryRead(filePath, File.ReadAllBytes(filePath), data, keyLoadFailedBehaviour, out var failure))
+            {
+                throw failure;
+            }
         }
     }
 }

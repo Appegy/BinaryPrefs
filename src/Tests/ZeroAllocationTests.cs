@@ -324,9 +324,9 @@ namespace Appegy.Storage
                 { "string", new Record<string>("hello", 1) }
             };
 
-            var serializer = new StorageSerializer(sections);
+            var format = new StorageFormat(sections);
 
-            ShouldNotAllocate("StorageSerializer.Serialize", () => _intSink += serializer.Serialize(data).Length);
+            ShouldNotAllocate("StorageFormat.Write", () => _intSink += format.Write(data).Length);
         }
 
         #endregion

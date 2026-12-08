@@ -12,7 +12,7 @@ namespace Appegy.Storage
     {
         private readonly string _key;
         private readonly IStorageBackend _backend;
-        private readonly StorageSerializer _serializer;
+        private readonly StorageFormat _format;
         private readonly IReadOnlyList<BinarySection> _supportedTypes;
         private readonly Dictionary<Type, int> _sectionIndexByType;
         private readonly Dictionary<string, Record> _data = new();
@@ -48,7 +48,7 @@ namespace Appegy.Storage
             }
             _decreaseCounter = DecreaseCounter;
             _backend = backend;
-            _serializer = new StorageSerializer(supportedTypes);
+            _format = new StorageFormat(supportedTypes);
         }
 
         #region Events
@@ -683,7 +683,7 @@ namespace Appegy.Storage
         {
             ThrowIfDisposed();
             var bytes = _backend.Load(_key);
-            if (bytes != null && !_serializer.TryDeserialize(_key, bytes, _data, keyLoadFailedBehaviour, out var failure))
+            if (bytes != null && !_format.TryRead(_key, bytes, _data, keyLoadFailedBehaviour, out var failure))
             {
                 switch (corruptedDataBehaviour)
                 {
@@ -717,7 +717,7 @@ namespace Appegy.Storage
                 }
                 else
                 {
-                    _backend.Save(_key, _serializer.Serialize(_data));
+                    _backend.Save(_key, _format.Write(_data));
                 }
             }
             catch
