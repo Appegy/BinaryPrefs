@@ -30,26 +30,17 @@ namespace Appegy.Storage
 
         public void Save(string key, ReadOnlySpan<byte> data)
         {
-            var file = StorageFile.Of(key);
-            if (_writeOnBackgroundThread)
-            {
-                file.Writer.Schedule(data);
-                return;
-            }
-            file.Writer.Cancel();
-            file.Publish(data);
+            StorageFile.Of(key).Save(data, _writeOnBackgroundThread);
         }
 
         public void Delete(string key)
         {
-            var file = StorageFile.Of(key);
-            file.Writer.Cancel();
-            file.Remove();
+            StorageFile.Of(key).Delete();
         }
 
         public void Flush(string key)
         {
-            StorageFile.Of(key).Writer.Complete();
+            StorageFile.Of(key).Flush();
         }
     }
 }

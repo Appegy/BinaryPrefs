@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.IO;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using Debug = UnityEngine.Debug;
 
 namespace Appegy.Storage
 {
@@ -9,87 +12,247 @@ namespace Appegy.Storage
         internal const string TempFileExtension = ".tmp";
         internal const string BackupFileExtension = ".bak";
 
+        private const string WriterThreadName = "BinaryPrefs.Writer";
         private const int NoBuffering = 1;
 
         private static readonly ConcurrentDictionary<string, StorageFile> _files = new();
+        private static readonly BlockingCollection<StorageFile> _scheduled = new();
+        private static readonly object _threadLock = new();
+        private static Thread _writerThread;
 
-        public readonly string Main;
-        public readonly string Temp;
-        public readonly string Backup;
-
+        private readonly string _main;
+        private readonly string _temp;
+        private readonly string _backup;
         private readonly object _publishGate = new();
+        private readonly object _pendingLock = new();
+
+        private StorageSnapshot? _pending;
+        private bool _isScheduled;
+        private bool _isPublishing;
 
         private StorageFile(string mainFilePath)
         {
-            Main = mainFilePath;
-            Temp = mainFilePath + TempFileExtension;
-            Backup = mainFilePath + BackupFileExtension;
-            Writer = new BackgroundFileWriter(this);
+            _main = mainFilePath;
+            _temp = mainFilePath + TempFileExtension;
+            _backup = mainFilePath + BackupFileExtension;
         }
-
-        public BackgroundFileWriter Writer { get; }
 
         public static StorageFile Of(string filePath)
         {
             return _files.GetOrAdd(Path.GetFullPath(filePath).TrimEnd(Path.DirectorySeparatorChar), path => new StorageFile(path));
         }
 
-        public void Publish(ReadOnlySpan<byte> data)
+        public byte[] Load()
+        {
+            return LoadFromDisk();
+        }
+
+        public void Save(ReadOnlySpan<byte> data, bool inBackground)
+        {
+            if (inBackground)
+            {
+                Schedule(data);
+                return;
+            }
+            TakePending()?.Release();
+            Publish(data);
+        }
+
+        public void Delete()
+        {
+            TakePending()?.Release();
+            lock (_publishGate)
+            {
+                DeleteFileIfExists(_backup);
+                DeleteFileIfExists(_main);
+                DeleteFileIfExists(_temp);
+            }
+        }
+
+        public void Flush()
+        {
+            var pending = TakePending(true);
+            if (pending == null)
+            {
+                return;
+            }
+            var failure = PublishSnapshot(pending.Value);
+            if (failure != null)
+            {
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            }
+        }
+
+        #region Pending write
+
+        private void Schedule(ReadOnlySpan<byte> data)
+        {
+            var snapshot = StorageSnapshot.CopyOf(data);
+            StorageSnapshot? replaced;
+            lock (_pendingLock)
+            {
+                replaced = _pending;
+                _pending = snapshot;
+                if (!_isScheduled)
+                {
+                    _isScheduled = true;
+                    EnsureWriterThreadStarted();
+                    _scheduled.Add(this);
+                }
+            }
+            replaced?.Release();
+        }
+
+        private StorageSnapshot? TakePending(bool publish = false)
+        {
+            lock (_pendingLock)
+            {
+                WaitForPublish();
+                var pending = _pending;
+                _pending = null;
+                _isPublishing = publish && pending != null;
+                return pending;
+            }
+        }
+
+        private void WaitForPublish()
+        {
+            while (_isPublishing)
+            {
+                Monitor.Wait(_pendingLock);
+            }
+        }
+
+        private Exception PublishSnapshot(StorageSnapshot snapshot)
+        {
+            Exception failure = null;
+            try
+            {
+                Publish(snapshot.Span);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            lock (_pendingLock)
+            {
+                if (failure != null && _pending == null)
+                {
+                    _pending = snapshot;
+                }
+                else
+                {
+                    snapshot.Release();
+                }
+                _isPublishing = false;
+                Monitor.PulseAll(_pendingLock);
+            }
+            return failure;
+        }
+
+        private void PublishScheduled()
+        {
+            StorageSnapshot snapshot;
+            lock (_pendingLock)
+            {
+                _isScheduled = false;
+                if (_pending == null)
+                {
+                    return;
+                }
+                snapshot = _pending.Value;
+                _pending = null;
+                _isPublishing = true;
+            }
+
+            var failure = PublishSnapshot(snapshot);
+            if (failure != null)
+            {
+                Debug.LogError($"Failed to save storage '{_main}'. Reason: {failure.Message}");
+            }
+        }
+
+        private static void EnsureWriterThreadStarted()
+        {
+            if (_writerThread != null)
+            {
+                return;
+            }
+            lock (_threadLock)
+            {
+                if (_writerThread != null)
+                {
+                    return;
+                }
+                _writerThread = new Thread(WriteLoop)
+                {
+                    Name = WriterThreadName,
+                    IsBackground = true
+                };
+                _writerThread.Start();
+            }
+        }
+
+        private static void WriteLoop()
+        {
+            foreach (var file in _scheduled.GetConsumingEnumerable())
+            {
+                file.PublishScheduled();
+            }
+        }
+
+        #endregion
+
+        #region Disk
+
+        private void Publish(ReadOnlySpan<byte> data)
         {
             lock (_publishGate)
             {
                 WriteTemp(data);
-                if (File.Exists(Main))
+                if (File.Exists(_main))
                 {
-                    File.Replace(Temp, Main, Backup);
+                    File.Replace(_temp, _main, _backup);
                 }
                 else
                 {
-                    File.Move(Temp, Main);
+                    File.Move(_temp, _main);
                 }
             }
         }
 
-        public void Remove()
+        private byte[] LoadFromDisk()
         {
             lock (_publishGate)
             {
-                RemoveFiles();
-            }
-        }
-
-        public byte[] Load()
-        {
-            lock (_publishGate)
-            {
-                if (!File.Exists(Main))
+                if (!File.Exists(_main))
                 {
-                    if (!File.Exists(Temp) || !File.Exists(Backup))
+                    if (!File.Exists(_temp) || !File.Exists(_backup))
                     {
                         return null;
                     }
-                    File.Move(Temp, Main);
+                    File.Move(_temp, _main);
                 }
 
-                var main = File.ReadAllBytes(Main);
+                var main = File.ReadAllBytes(_main);
                 if (StorageFormat.IsStructurallyValid(main))
                 {
-                    DeleteFileIfExists(Temp);
+                    DeleteFileIfExists(_temp);
                     return main;
                 }
 
-                if (File.Exists(Backup))
+                if (File.Exists(_backup))
                 {
-                    File.Replace(Backup, Main, null);
-                    var backup = File.ReadAllBytes(Main);
+                    File.Replace(_backup, _main, null);
+                    var backup = File.ReadAllBytes(_main);
                     if (StorageFormat.IsStructurallyValid(backup))
                     {
-                        DeleteFileIfExists(Temp);
+                        DeleteFileIfExists(_temp);
                         return backup;
                     }
                 }
 
-                DeleteFileIfExists(Main);
+                DeleteFileIfExists(_main);
                 return main;
             }
         }
@@ -97,21 +260,14 @@ namespace Appegy.Storage
         private void WriteTemp(ReadOnlySpan<byte> data)
         {
             EnsureDirectoryExists();
-            using var stream = new FileStream(Temp, FileMode.Create, FileAccess.Write, FileShare.None, NoBuffering);
+            using var stream = new FileStream(_temp, FileMode.Create, FileAccess.Write, FileShare.None, NoBuffering);
             stream.Write(data);
             stream.Flush(true);
         }
 
-        private void RemoveFiles()
-        {
-            DeleteFileIfExists(Backup);
-            DeleteFileIfExists(Main);
-            DeleteFileIfExists(Temp);
-        }
-
         private void EnsureDirectoryExists()
         {
-            var directoryName = Path.GetDirectoryName(Main);
+            var directoryName = Path.GetDirectoryName(_main);
             if (!string.IsNullOrEmpty(directoryName) && !Directory.Exists(directoryName))
             {
                 Directory.CreateDirectory(directoryName);
@@ -125,5 +281,7 @@ namespace Appegy.Storage
                 File.Delete(filePath);
             }
         }
+
+        #endregion
     }
 }
