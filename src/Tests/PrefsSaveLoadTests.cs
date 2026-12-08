@@ -106,19 +106,15 @@ namespace Appegy.Storage
                 }
             }
 
-            // Act
-            Action action = () =>
-            {
-                using var storage = BinaryStorage
+            // Assert
+            FluentActions.Invoking(() => BinaryStorage
                     .Construct(StoragePath)
                     .WithBackend(Backend)
                     .AddTypeSerializer(BooleanSerializer.Shared)
                     .AddTypeSerializer(Int64Serializer.Shared)
-                    .Build(KeyLoadFailedBehaviour.ThrowException);
-            };
-
-            // Assert
-            action.Should().Throw<KeyLoadFailedException>();
+                    .Build(KeyLoadFailedBehaviour.ThrowException)
+                    .Dispose())
+                .Should().Throw<KeyLoadFailedException>();
         }
 
         [Test]

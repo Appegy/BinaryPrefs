@@ -138,11 +138,8 @@ namespace Appegy.Storage.CollectionTests
             var list = new ReactiveList<int>();
             list.Dispose();
 
-            // Act
-            Action action = () => list.Add(1);
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            list.Invoking(l => l.Add(1)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -152,11 +149,8 @@ namespace Appegy.Storage.CollectionTests
             var list = new ReactiveList<int> { 1, 2, 3 };
             list.Dispose();
 
-            // Act
-            Action action = () => { _ = list[1]; };
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            list.Invoking(l => _ = l[1]).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -166,11 +160,8 @@ namespace Appegy.Storage.CollectionTests
             var list = new ReactiveList<int> { 1, 2, 3 };
             list.Dispose();
 
-            // Act
-            Action action = () => list[1] = 5;
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            list.Invoking(l => l[1] = 5).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]

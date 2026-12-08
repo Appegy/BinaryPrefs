@@ -73,9 +73,7 @@ namespace Appegy.Storage
         {
             var (sections, data) = CreateThrowingSample();
 
-            Action action = () => SaveOnDisk(StoragePath, sections, data);
-
-            action.Should().Throw<InvalidOperationException>();
+            FluentActions.Invoking(() => SaveOnDisk(StoragePath, sections, data)).Should().Throw<InvalidOperationException>();
             File.Exists(StoragePath).Should().BeFalse();
             File.Exists(TempPath).Should().BeFalse();
         }
@@ -84,8 +82,7 @@ namespace Appegy.Storage
         public void WhenSerializerThrew_ThenNextSaveWritesValidFile()
         {
             var (throwingSections, throwingData) = CreateThrowingSample();
-            Action action = () => SaveOnDisk(StoragePath, throwingSections, throwingData);
-            action.Should().Throw<InvalidOperationException>();
+            FluentActions.Invoking(() => SaveOnDisk(StoragePath, throwingSections, throwingData)).Should().Throw<InvalidOperationException>();
 
             var (sections, data) = CreateSample(3, 16);
             SaveOnDisk(StoragePath, sections, data);
