@@ -71,13 +71,20 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageReopened_ThenItsValuesAreRestored()
         {
-            using (var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().EnableAutoSaveOnChange().Build())
+            using (var storage = BinaryStorage.Construct(Key)
+                .WithBackend(_backend)
+                .AddPrimitiveTypes()
+                .EnableAutoSaveOnChange()
+                .Build())
             {
                 storage.Set("int", 42);
                 storage.Set("string", "value");
             }
 
-            using var reopened = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().Build();
+            using var reopened = BinaryStorage.Construct(Key)
+                .WithBackend(_backend)
+                .AddPrimitiveTypes()
+                .Build();
 
             reopened.Get<int>("int").Should().Be(42);
             reopened.Get<string>("string").Should().Be("value");
@@ -89,7 +96,11 @@ namespace Appegy.Storage
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Close(Key);
 
-            using var storage = BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmpty).Build();
+            using var storage = BinaryStorage.Construct(Key)
+                .WithBackend(_backend)
+                .AddPrimitiveTypes()
+                .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmpty)
+                .Build();
 
             storage.Keys.Should().BeEmpty();
         }
@@ -100,7 +111,11 @@ namespace Appegy.Storage
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Close(Key);
 
-            FluentActions.Invoking(() => BinaryStorage.Construct(Key).WithBackend(_backend).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build()).Should().Throw<StorageCorruptedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(Key)
+                .WithBackend(_backend)
+                .AddPrimitiveTypes()
+                .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException)
+                .Build()).Should().Throw<StorageCorruptedException>();
         }
     }
 

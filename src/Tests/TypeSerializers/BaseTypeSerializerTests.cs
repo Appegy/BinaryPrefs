@@ -50,7 +50,8 @@ namespace Appegy.Storage.TypeSerializers
         {
             // Arrange
             using var storage = BinaryStorage
-                .Construct(StoragePath).WithBackend(Backend)
+                .Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(_serializer)
                 .Build();
 
