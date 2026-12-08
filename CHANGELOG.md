@@ -30,6 +30,7 @@ Where a storage keeps its bytes is now pluggable: the builder takes an `IStorage
 - Two storages built from one builder no longer share type bookkeeping. Before, disposing or emptying one of them made the other save its keys without their type names, and those keys were lost on the next load.
 - With the background writer, a storage opened on a path whose last save is not written yet loads those bytes instead of the older file.
 - `Dispose()` that fails to write the data still disposes the storage and its collections before the exception reaches the caller. Before, the storage stayed open.
+- A damaged string length in the saved bytes fails that key like a truncated value. Before, it could allocate up to 2 GB first.
 
 ## [1.2.1] - 2026-10-06
 
