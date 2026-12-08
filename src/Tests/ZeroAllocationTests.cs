@@ -27,6 +27,7 @@ namespace Appegy.Storage
         private BinaryStorage CreateStorage()
         {
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SupportEnum<Level>()
                 .SupportListsOf<int>()
@@ -322,17 +323,10 @@ namespace Appegy.Storage
                 { "int", new Record<int>(42, 0) },
                 { "string", new Record<string>("hello", 1) }
             };
-            sections[0].Count++;
-            sections[1].Count++;
 
-            var serializer = new StorageSerializer(sections);
+            var format = new StorageFormat(sections);
 
-            ShouldNotAllocate("StorageSerializer.Serialize", () =>
-            {
-                var snapshot = serializer.Serialize(data);
-                _intSink += snapshot.Length;
-                snapshot.Release();
-            });
+            ShouldNotAllocate("StorageFormat.Write", () => _intSink += format.Write(data).Length);
         }
 
         #endregion

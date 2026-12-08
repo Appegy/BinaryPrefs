@@ -64,11 +64,8 @@ namespace Appegy.Storage.CollectionTests
             var set = new ReactiveSet<int>();
             set.Dispose();
 
-            // Act
-            Action action = () => set.Add(1);
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            set.Invoking(s => s.Add(1)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -78,11 +75,8 @@ namespace Appegy.Storage.CollectionTests
             var set = new ReactiveSet<int> { 1, 2, 3 };
             set.Dispose();
 
-            // Act
-            Action action = () => set.Remove(1);
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            set.Invoking(s => s.Remove(1)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -92,11 +86,8 @@ namespace Appegy.Storage.CollectionTests
             var set = new ReactiveSet<int> { 1, 2, 3 };
             set.Dispose();
 
-            // Act
-            Action action = () => set.Clear();
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            set.Invoking(s => s.Clear()).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]

@@ -26,6 +26,21 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenBackgroundWriteIsPending_ThenNoFileRemainsWhenDeleteReturns()
+        {
+            using var storage = Open(autoSave: true);
+            storage.Set("a", 1);
+            storage.Save();
+            storage.Set("a", 2);
+
+            BinaryStorage.Delete(StoragePath);
+
+            File.Exists(StoragePath).Should().BeFalse();
+            File.Exists(BackupPath).Should().BeFalse();
+            File.Exists(TempPath).Should().BeFalse();
+        }
+
+        [Test]
         public void WhenOnlyTempAndBackupExist_ThenBothAreDeleted()
         {
             File.WriteAllBytes(TempPath, new byte[] { 1, 2, 3 });

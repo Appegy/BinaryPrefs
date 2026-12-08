@@ -9,6 +9,7 @@ namespace Appegy.Storage
         public void WhenCollectionKindMismatched_ThenErrorMentionsActualCallAndType()
         {
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .SupportSetsOf<int>()

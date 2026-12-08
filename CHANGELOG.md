@@ -6,11 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
 ## [Unreleased]
+Storages keep their bytes in a pluggable `IStorageBackend`. Save files keep their format.
+
+### Added
+- `IStorageBackend` and `WithBackend` on the builder.
+- `FileStorageBackend` (the default, same files as before) and `MemoryStorageBackend`.
+
+### Changed
+- Renamed `StorageFileCorruptedException` to `StorageCorruptedException` and `CorruptedFileBehaviour` to `CorruptedDataBehaviour`, with its builder setter.
+- `Construct`, `Get` and `Delete` take `key` instead of `filePath`.
 
 ### Removed
-- `SaveJsonCopyForDebug` on the builder and on `BinaryStorage`, with the JSON debug copy next to the storage file. `BinaryStorage.Delete` no longer deletes a `.json` file left by an earlier version.
-- The empty `BinaryPrefsExplorer` editor window and the `Appegy.BinaryStorage.Editor` assembly.
-- The Editor check that threw when a storage was opened or deleted while another storage was open on the same path.
+- `SaveOnBackgroundThread`. Use `new FileStorageBackend(writeOnBackgroundThread: false)`.
+- `SaveJsonCopyForDebug`.
+- The empty `BinaryPrefsExplorer` window.
+- The Editor check for a storage opened twice.
+
+### Fixed
+- Two storages built from one builder could lose each other's keys.
+- A damaged string length in a save could allocate up to 2 GB.
 
 ## [1.2.1] - 2026-10-06
 

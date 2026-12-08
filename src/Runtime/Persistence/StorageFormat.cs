@@ -6,15 +6,31 @@ using UnityEngine;
 
 namespace Appegy.Storage
 {
-    internal static class StorageFormat
+    internal sealed class StorageFormat
     {
         private const string UnknownTypeName = "<unknown>";
-        private const int ReadBufferSize = 16 * 1024;
         private const int MinimumRecordSize = 13;
+
+        private readonly IReadOnlyList<BinarySection> _sections;
+        private readonly MemoryStream _stream = new();
+        private readonly BinaryWriter _writer;
+
+        public StorageFormat(IReadOnlyList<BinarySection> sections)
+        {
+            _sections = sections;
+            _writer = new BinaryWriter(_stream, Encoding.UTF8);
+        }
 
         #region Write
 
-        internal static void Write(BinaryWriter writer, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
+        public ReadOnlySpan<byte> Write(Dictionary<string, Record> data)
+        {
+            _stream.SetLength(0);
+            Write(_writer, _sections, data);
+            return new ReadOnlySpan<byte>(_stream.GetBuffer(), 0, (int)_stream.Length);
+        }
+
+        private static void Write(BinaryWriter writer, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
             var stream = writer.BaseStream;
 
@@ -25,12 +41,16 @@ namespace Appegy.Storage
             writer.Write(0L);
 
             // #03 <---> Store amount of used serializers
+            Span<bool> usedSections = stackalloc bool[sections.Count];
+            foreach (var record in data.Values)
+            {
+                usedSections[record.TypeIndex] = true;
+            }
             writer.Write(sections.Count);
             for (var i = 0; i < sections.Count; i++)
             {
                 // #04 <---> Write only name of serializer type
-                var section = sections[i];
-                writer.Write(section.Count > 0 ? section.TypeName : string.Empty);
+                writer.Write(usedSections[i] ? sections[i].TypeName : string.Empty);
             }
 
             // #05 <---> Store amount of records in storage
@@ -63,36 +83,60 @@ namespace Appegy.Storage
 
         #region Read
 
-        internal static void ReadFile(string storageFilePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        public bool TryRead(string storageKey, byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageCorruptedException failure)
         {
-            using var stream = OpenFile(storageFilePath);
-            Read(storageFilePath, stream, sections, data, keyLoadFailedBehaviour);
+            try
+            {
+                Read(storageKey, bytes, _sections, data, keyLoadFailedBehaviour);
+                failure = null;
+                return true;
+            }
+            catch (Exception exception) when (exception is not KeyLoadFailedException)
+            {
+                data.Clear();
+                failure = exception as StorageCorruptedException ?? new StorageCorruptedException(storageKey, exception.Message, exception);
+                return false;
+            }
         }
 
-        internal static FileStream OpenFile(string storageFilePath)
+        public static bool IsStructurallyValid(byte[] bytes)
         {
-            return new FileStream(storageFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, ReadBufferSize);
+            try
+            {
+                Read(string.Empty, bytes, Array.Empty<BinarySection>(), null, KeyLoadFailedBehaviour.Ignore);
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
-        internal static void Read(string storageFilePath, FileStream stream, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        private static void Read(string storageKey, byte[] bytes, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
         {
-            using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+            using var stream = new MemoryStream(bytes, false);
+            using var reader = new BinaryReader(stream, Encoding.UTF8);
 
-            var fileSections = ReadHeader(storageFilePath, sections, reader, out var recordCount);
-            var fileLength = stream.Length;
-            data.EnsureCapacity((int)Math.Min(recordCount, (fileLength - stream.Position) / MinimumRecordSize));
+            var fileSections = ReadHeader(storageKey, sections, reader, out var recordCount);
+            var length = stream.Length;
+            data?.EnsureCapacity((int)Math.Min(recordCount, (length - stream.Position) / MinimumRecordSize));
+            var keys = new HashSet<string>();
 
             for (var i = 0; i < recordCount; i++)
             {
-                var header = ReadRecordHeader(storageFilePath, reader, fileLength);
-                if (!TryReadRecord(storageFilePath, fileSections, data, reader, header, keyLoadFailedBehaviour))
+                var header = ReadRecordHeader(storageKey, reader, length);
+                if (!keys.Add(header.Key))
                 {
-                    stream.Position = Math.Min(header.ValuePosition + header.Size, fileLength);
+                    throw new StorageCorruptedException(storageKey, $"Duplicate key '{header.Key}'");
+                }
+                if (data == null || !TryReadRecord(storageKey, fileSections, data, reader, header, keyLoadFailedBehaviour))
+                {
+                    stream.Position = Math.Min(header.ValuePosition + header.Size, length);
                 }
             }
         }
 
-        private static FileSection[] ReadHeader(string storageFilePath, IReadOnlyList<BinarySection> sections, BinaryReader reader, out int recordCount)
+        private static FileSection[] ReadHeader(string storageKey, IReadOnlyList<BinarySection> sections, BinaryReader reader, out int recordCount)
         {
             var stream = reader.BaseStream;
             try
@@ -107,7 +151,7 @@ namespace Appegy.Storage
                 var serializersCount = reader.ReadInt32();
                 if (serializersCount < 0 || serializersCount > stream.Length - stream.Position)
                 {
-                    throw new StorageFileCorruptedException(storageFilePath, $"Invalid serializer count {serializersCount}");
+                    throw new StorageCorruptedException(storageKey, $"Invalid serializer count {serializersCount}");
                 }
 
                 var fileSections = new FileSection[serializersCount];
@@ -123,17 +167,17 @@ namespace Appegy.Storage
                 recordCount = reader.ReadInt32();
                 if (recordCount < 0)
                 {
-                    throw new StorageFileCorruptedException(storageFilePath, $"Invalid record count {recordCount}");
+                    throw new StorageCorruptedException(storageKey, $"Invalid record count {recordCount}");
                 }
                 return fileSections;
             }
             catch (EndOfStreamException e)
             {
-                throw new StorageFileCorruptedException(storageFilePath, "Unexpected end of file while reading header", e);
+                throw new StorageCorruptedException(storageKey, "Unexpected end of data while reading header", e);
             }
         }
 
-        private static RecordHeader ReadRecordHeader(string storageFilePath, BinaryReader reader, long fileLength)
+        private static RecordHeader ReadRecordHeader(string storageKey, BinaryReader reader, long length)
         {
             string key;
             int typeIndex;
@@ -151,18 +195,18 @@ namespace Appegy.Storage
             }
             catch (EndOfStreamException e)
             {
-                throw new StorageFileCorruptedException(storageFilePath, "Unexpected end of file while reading record header", e);
+                throw new StorageCorruptedException(storageKey, "Unexpected end of data while reading record header", e);
             }
 
             var valuePosition = reader.BaseStream.Position;
-            if (size < 0 || valuePosition + size > fileLength)
+            if (size < 0 || size > length - valuePosition)
             {
-                throw new StorageFileCorruptedException(storageFilePath, $"Entry '{key}' of {size}b at {valuePosition} runs past the end of a {fileLength}b file");
+                throw new StorageCorruptedException(storageKey, $"Entry '{key}' of {size}b at {valuePosition} runs past the end of {length}b of data");
             }
             return new RecordHeader(key, typeIndex, size, valuePosition);
         }
 
-        private static bool TryReadRecord(string storageFilePath, FileSection[] fileSections, Dictionary<string, Record> data, BinaryReader reader, in RecordHeader header, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        private static bool TryReadRecord(string storageKey, FileSection[] fileSections, Dictionary<string, Record> data, BinaryReader reader, in RecordHeader header, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
         {
             if (header.TypeIndex < 0 || header.TypeIndex >= fileSections.Length)
             {
@@ -196,12 +240,7 @@ namespace Appegy.Storage
                 return false;
             }
 
-            if (!data.TryAdd(header.Key, value))
-            {
-                throw new StorageFileCorruptedException(storageFilePath, $"Duplicate key '{header.Key}'");
-            }
-
-            fileSection.Section.Count++;
+            data.Add(header.Key, value);
             return true;
         }
 

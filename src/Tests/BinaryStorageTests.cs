@@ -13,6 +13,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -46,6 +47,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .Build();
@@ -66,6 +68,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -92,6 +95,7 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -99,8 +103,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.Has("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.Has("key")).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -108,6 +111,7 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -115,8 +119,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.TypeOf("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.TypeOf("key")).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -124,6 +127,7 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -131,8 +135,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.Supports<int>();
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.Supports<int>()).Should().Throw<ObjectDisposedException>();
         }
 
         #region Reactive Lists
@@ -142,6 +145,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -155,6 +159,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -176,6 +181,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -193,6 +199,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .SupportListsOf<int>()
                        .EnableAutoSaveOnChange()
@@ -205,6 +212,7 @@ namespace Appegy.Storage
             }
 
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .SupportListsOf<int>()
                        .Build())
@@ -229,6 +237,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportSetsOf<int>()
                 .Build();
@@ -242,6 +251,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportSetsOf<int>()
                 .Build();
@@ -263,6 +273,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportSetsOf<int>()
                 .Build();
@@ -280,6 +291,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .SupportSetsOf<int>()
                        .EnableAutoSaveOnChange()
@@ -292,6 +304,7 @@ namespace Appegy.Storage
             }
 
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .SupportSetsOf<int>()
                        .Build())
@@ -316,6 +329,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SupportDictionariesOf<int, string>()
@@ -330,6 +344,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SupportDictionariesOf<int, string>()
@@ -352,6 +367,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SupportDictionariesOf<int, string>()
@@ -370,6 +386,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .SupportDictionariesOf<int, string>()
@@ -383,6 +400,7 @@ namespace Appegy.Storage
             }
 
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .SupportDictionariesOf<int, string>()
@@ -410,6 +428,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -428,6 +447,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -448,6 +468,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -468,6 +489,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -487,6 +509,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -508,6 +531,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .SupportListsOf<int>()
                 .Build();
@@ -533,18 +557,15 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.ThrowException)
                 .Build();
 
             storage.Set("key", 123);
 
-            // Act
-            // ReSharper disable once AccessToDisposedClosure
-            Action action = () => storage.Set("key", "value");
-
             // Assert
-            action.Should().Throw<UnexpectedTypeException>();
+            storage.Invoking(s => s.Set("key", "value")).Should().Throw<UnexpectedTypeException>();
         }
 
         [Test]
@@ -552,6 +573,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.OverrideValueAndType)
                 .Build();
@@ -572,6 +594,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.Ignore)
                 .Build();
@@ -592,6 +615,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.ThrowException)
                 .Build();
@@ -617,6 +641,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetMissingKeyBehaviour(MissingKeyBehavior.InitializeWithDefaultValue)
                 .Build();
@@ -635,6 +660,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetMissingKeyBehaviour(MissingKeyBehavior.ReturnDefaultValueOnly)
                 .Build();
@@ -652,6 +678,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SetMissingKeyBehaviour(MissingKeyBehavior.ReturnDefaultValueOnly)
                 .Build();
@@ -674,6 +701,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .Build();
@@ -695,6 +723,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -707,6 +736,7 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -714,8 +744,7 @@ namespace Appegy.Storage
             storage.Dispose();
 
             // Assert
-            Action action = () => _ = storage.Keys;
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => _ = s.Keys).Should().Throw<ObjectDisposedException>();
         }
 
         #endregion
@@ -727,6 +756,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .Build();
@@ -744,6 +774,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -756,14 +787,14 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.GetRaw("key");
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.GetRaw("key")).Should().Throw<ObjectDisposedException>();
         }
 
         #endregion
@@ -775,6 +806,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -793,6 +825,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -810,6 +843,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -828,12 +862,12 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
             // Assert
-            Action action = () => storage.SetRaw("key", null);
-            action.Should().Throw<ArgumentNullException>();
+            storage.Invoking(s => s.SetRaw("key", null)).Should().Throw<ArgumentNullException>();
         }
 
         [Test]
@@ -841,12 +875,12 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
             // Assert
-            Action action = () => storage.SetRaw("key", 3.14);
-            action.Should().Throw<UnregisteredTypeException>();
+            storage.Invoking(s => s.SetRaw("key", 3.14)).Should().Throw<UnregisteredTypeException>();
         }
 
         [Test]
@@ -854,6 +888,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.OverrideValueAndType)
@@ -875,6 +910,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.ThrowException)
@@ -883,8 +919,7 @@ namespace Appegy.Storage
             storage.SetRaw("key", 42);
 
             // Assert
-            Action action = () => storage.SetRaw("key", "hello");
-            action.Should().Throw<UnexpectedTypeException>();
+            storage.Invoking(s => s.SetRaw("key", "hello")).Should().Throw<UnexpectedTypeException>();
         }
 
         [Test]
@@ -892,6 +927,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.Ignore)
@@ -913,6 +949,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -940,6 +977,7 @@ namespace Appegy.Storage
         {
             // Arrange & Act
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .EnableAutoSaveOnChange()
@@ -951,6 +989,7 @@ namespace Appegy.Storage
 
             // Assert
             using (var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                        .AddTypeSerializer(Int32Serializer.Shared)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .Build())
@@ -967,6 +1006,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .AddTypeSerializer(StringSerializer.Shared)
                 .SetTypeMismatchBehaviour(TypeMismatchBehaviour.ThrowException)
@@ -988,14 +1028,14 @@ namespace Appegy.Storage
         {
             // Arrange
             var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
             storage.Dispose();
 
             // Assert
-            Action action = () => storage.SetRaw("key", 42);
-            action.Should().Throw<ObjectDisposedException>();
+            storage.Invoking(s => s.SetRaw("key", 42)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -1003,6 +1043,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using var storage = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
                 .AddTypeSerializer(Int32Serializer.Shared)
                 .Build();
 
@@ -1017,6 +1058,44 @@ namespace Appegy.Storage
             // Assert
             raw1.Should().Be(100);
             typed2.Should().Be(200);
+        }
+
+        #endregion
+
+        #region Storages from one builder
+
+        [Test]
+        public void WhenTwoStoragesBuiltFromOneBuilder_AndOneDisposed_ThenOtherSavesAllKeys()
+        {
+            var builder = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
+                .AddPrimitiveTypes();
+            using var storage = builder.Build();
+            storage.Set("score", 7);
+
+            builder.Build().Dispose();
+            storage.Save();
+
+            using var reloaded = builder.Build();
+            reloaded.Get<int>("score").Should().Be(7);
+        }
+
+        [Test]
+        public void WhenTwoStoragesBuiltFromOneBuilder_AndOneEmptied_ThenOtherSavesAllKeys()
+        {
+            var builder = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
+                .AddPrimitiveTypes();
+            using var storage = builder.Build();
+            storage.Set("score", 7);
+
+            using var other = builder.Build();
+            other.Set("level", 3);
+            other.RemoveAll();
+            storage.Save();
+
+            using var reloaded = builder.Build();
+            reloaded.Get<int>("score").Should().Be(7);
         }
 
         #endregion

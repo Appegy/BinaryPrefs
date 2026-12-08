@@ -21,7 +21,22 @@ namespace Appegy.Storage
                 writer.Write(1);
             });
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(Load).Should().Throw<StorageCorruptedException>();
+        }
+
+        [Test]
+        public void WhenEntrySizeOverflowsItsEndPosition_ThenReportsItRunsPastTheEnd()
+        {
+            WriteFile(writer =>
+            {
+                WriteHeader(writer, 1);
+                writer.Write("a");
+                writer.Write(0);
+                writer.Write(long.MaxValue);
+                writer.Write(1);
+            });
+
+            FluentActions.Invoking(Load).Should().Throw<StorageCorruptedException>().WithMessage("*runs past the end*");
         }
 
         [Test]
@@ -36,7 +51,7 @@ namespace Appegy.Storage
                 writer.Write(1);
             });
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(Load).Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -51,7 +66,7 @@ namespace Appegy.Storage
             var bytes = File.ReadAllBytes(StoragePath);
             File.WriteAllBytes(StoragePath, bytes[..(bytes.Length - 8)]);
 
-            Load().Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(Load).Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -70,9 +85,9 @@ namespace Appegy.Storage
             reopened.Get<string>("b").Should().Be("two");
         }
 
-        private Action Load()
+        private void Load()
         {
-            return () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
+            BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
         }
 
         private void WriteFile(Action<BinaryWriter> write)

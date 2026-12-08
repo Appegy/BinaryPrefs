@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Appegy.Storage.Serializers;
 using FluentAssertions;
@@ -68,25 +69,11 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenSerializerThrows_ThenBufferReturnedToPool()
-        {
-            var (sections, data) = CreateThrowingSample();
-            var serializer = new StorageSerializer(sections);
-
-            Action action = () => serializer.Serialize(data);
-
-            action.Should().Throw<InvalidOperationException>();
-            serializer.BufferCapacity.Should().Be(0);
-        }
-
-        [Test]
         public void WhenSerializerThrows_ThenNoFilesLeftOnDisk()
         {
             var (sections, data) = CreateThrowingSample();
 
-            Action action = () => SaveOnDisk(StoragePath, sections, data);
-
-            action.Should().Throw<InvalidOperationException>();
+            FluentActions.Invoking(() => SaveOnDisk(StoragePath, sections, data)).Should().Throw<InvalidOperationException>();
             File.Exists(StoragePath).Should().BeFalse();
             File.Exists(TempPath).Should().BeFalse();
         }
@@ -95,8 +82,7 @@ namespace Appegy.Storage
         public void WhenSerializerThrew_ThenNextSaveWritesValidFile()
         {
             var (throwingSections, throwingData) = CreateThrowingSample();
-            Action action = () => SaveOnDisk(StoragePath, throwingSections, throwingData);
-            action.Should().Throw<InvalidOperationException>();
+            FluentActions.Invoking(() => SaveOnDisk(StoragePath, throwingSections, throwingData)).Should().Throw<InvalidOperationException>();
 
             var (sections, data) = CreateSample(3, 16);
             SaveOnDisk(StoragePath, sections, data);
@@ -138,12 +124,10 @@ namespace Appegy.Storage
                 new TypedBinarySection<bool>(BooleanSerializer.Shared)
             };
             var data = new Dictionary<string, Record> { { "int", new Record<int>(42, 0) } };
-            sections[0].Count++;
             var value = new string('x', stringLength);
             for (var i = 0; i < stringKeys; i++)
             {
                 data.Add($"string_{i}", new Record<string>(value, 1));
-                sections[1].Count++;
             }
             return (sections, data);
         }
@@ -152,17 +136,12 @@ namespace Appegy.Storage
         {
             var sections = new List<BinarySection> { new TypedBinarySection<int>(new ThrowingSerializer()) };
             var data = new Dictionary<string, Record> { { "boom", new Record<int>(1, 0) } };
-            sections[0].Count++;
             return (sections, data);
         }
 
         private static byte[] SerializeIntoBuffer(IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
-            var snapshot = new StorageSerializer(sections).Serialize(data);
-            var bytes = new byte[snapshot.Length];
-            Array.Copy(snapshot.Buffer, bytes, bytes.Length);
-            snapshot.Release();
-            return bytes;
+            return new StorageFormat(sections).Write(data).ToArray();
         }
 
         private static byte[] SerializeAsBeforeRefactor(IReadOnlyList<BinarySection> sections, IReadOnlyDictionary<string, Record> data)
@@ -174,9 +153,10 @@ namespace Appegy.Storage
                 writer.Write(0L);
 
                 writer.Write(sections.Count);
-                foreach (var section in sections)
+                for (var i = 0; i < sections.Count; i++)
                 {
-                    writer.Write(section.Count > 0 ? section.TypeName : string.Empty);
+                    var index = i;
+                    writer.Write(data.Values.Any(record => record.TypeIndex == index) ? sections[i].TypeName : string.Empty);
                 }
 
                 writer.Write(data.Count);

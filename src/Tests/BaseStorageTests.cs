@@ -12,18 +12,21 @@ namespace Appegy.Storage
         protected string TempPath => StoragePath + StorageFile.TempFileExtension;
         protected string BackupPath => StoragePath + StorageFile.BackupFileExtension;
 
+        protected MemoryStorageBackend Backend { get; private set; }
+
         [SetUp, TearDown]
         public void CleanStorageBetweenTests()
         {
             BinaryStorage.Delete(StoragePath);
+            Backend = new MemoryStorageBackend();
         }
 
-        protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedFileBehaviour corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError)
+        protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedDataBehaviour corruptedDataBehaviour = CorruptedDataBehaviour.ResetToEmptyWithError)
         {
             var builder = BinaryStorage.Construct(StoragePath)
                 .AddPrimitiveTypes()
-                .SaveOnBackgroundThread(saveOnBackgroundThread)
-                .SetCorruptedFileBehaviour(corruptedFileBehaviour);
+                .WithBackend(new FileStorageBackend(saveOnBackgroundThread))
+                .SetCorruptedDataBehaviour(corruptedDataBehaviour);
             if (autoSave)
             {
                 builder = builder.EnableAutoSaveOnChange();
@@ -34,7 +37,21 @@ namespace Appegy.Storage
         /// <summary> Serializes and publishes the given records on the calling thread, the way a storage without a background writer does. </summary>
         internal static void SaveOnDisk(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
-            new StoragePersistence(filePath, sections, false).Save(data, true);
+            var backend = new FileStorageBackend(false);
+            if (data.Count == 0)
+            {
+                backend.Delete(filePath);
+                return;
+            }
+            backend.Save(filePath, new StorageFormat(sections).Write(data));
+        }
+
+        internal static void ReadStorageFile(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        {
+            if (!new StorageFormat(sections).TryRead(filePath, File.ReadAllBytes(filePath), data, keyLoadFailedBehaviour, out var failure))
+            {
+                throw failure;
+            }
         }
     }
 }

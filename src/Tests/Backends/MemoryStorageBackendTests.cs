@@ -1,0 +1,67 @@
+using System;
+using FluentAssertions;
+using NUnit.Framework;
+
+namespace Appegy.Storage
+{
+    public class MemoryStorageBackendTests
+    {
+        [Test]
+        public void WhenStorageReopenedOnSameBackend_ThenDataSurvives()
+        {
+            var backend = new MemoryStorageBackend();
+            using (var storage = BinaryStorage.Construct("player")
+                .WithBackend(backend)
+                .AddPrimitiveTypes()
+                .EnableAutoSaveOnChange()
+                .Build())
+            {
+                storage.Set("score", 7);
+            }
+
+            using var reopened = BinaryStorage.Construct("player")
+                .WithBackend(backend)
+                .AddPrimitiveTypes()
+                .Build();
+
+            reopened.Get<int>("score").Should().Be(7);
+        }
+
+        [Test]
+        public void WhenStorageOpenedOnAnotherBackend_ThenItIsEmpty()
+        {
+            using (var storage = BinaryStorage.Construct("player")
+                .WithBackend(new MemoryStorageBackend())
+                .AddPrimitiveTypes()
+                .EnableAutoSaveOnChange()
+                .Build())
+            {
+                storage.Set("score", 7);
+            }
+
+            using var other = BinaryStorage.Construct("player")
+                .WithBackend(new MemoryStorageBackend())
+                .AddPrimitiveTypes()
+                .Build();
+
+            other.Keys.Should().BeEmpty();
+        }
+
+        [Test]
+        public void WhenLoadedBytesAreChanged_ThenSavedBytesStayIntact()
+        {
+            var backend = new MemoryStorageBackend();
+            backend.Save("player", new byte[] { 1, 2, 3 });
+
+            backend.Load("player")[0] = 9;
+
+            backend.Load("player").Should().Equal(1, 2, 3);
+        }
+
+        [Test]
+        public void WhenNullBackendGiven_ThenBuilderThrows()
+        {
+            FluentActions.Invoking(() => BinaryStorage.Construct("player").WithBackend(null)).Should().Throw<ArgumentNullException>();
+        }
+    }
+}

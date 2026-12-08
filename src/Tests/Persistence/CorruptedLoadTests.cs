@@ -38,9 +38,7 @@ namespace Appegy.Storage
 
             CorruptFirstTypeIndex(StoragePath, 999);
 
-            Action action = () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException);
-
-            action.Should().Throw<KeyLoadFailedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException)).Should().Throw<KeyLoadFailedException>();
         }
 
         [Test]
@@ -129,9 +127,7 @@ namespace Appegy.Storage
 
             CorruptFirstStringValueLength(StoragePath, -2);
 
-            Action action = () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException);
-
-            action.Should().Throw<KeyLoadFailedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException)).Should().Throw<KeyLoadFailedException>();
         }
 
         [Test]
@@ -145,9 +141,7 @@ namespace Appegy.Storage
                 writer.Write(-1);
             }
 
-            Action action = () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore);
-
-            action.Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore)).Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -159,9 +153,7 @@ namespace Appegy.Storage
                 writer.Write("1.0.0");
             }
 
-            Action action = () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore);
-
-            action.Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore)).Should().Throw<StorageCorruptedException>();
         }
 
         [Test]
@@ -175,9 +167,7 @@ namespace Appegy.Storage
 
             DuplicateFirstRecord(StoragePath);
 
-            Action action = () => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedFileBehaviour(CorruptedFileBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore);
-
-            action.Should().Throw<StorageFileCorruptedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore)).Should().Throw<StorageCorruptedException>();
         }
 
         private static void CorruptFirstTypeIndex(string path, int badValue)

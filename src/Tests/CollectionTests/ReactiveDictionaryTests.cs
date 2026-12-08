@@ -84,11 +84,8 @@ namespace Appegy.Storage.CollectionTests
             var dictionary = new ReactiveDictionary<int, string>();
             dictionary.Dispose();
 
-            // Act
-            Action action = () => dictionary.Add(1, "one");
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            dictionary.Invoking(d => d.Add(1, "one")).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -98,11 +95,8 @@ namespace Appegy.Storage.CollectionTests
             var dictionary = new ReactiveDictionary<int, string> { { 1, "one" }, { 2, "two" } };
             dictionary.Dispose();
 
-            // Act
-            Action action = () => dictionary.Remove(1);
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            dictionary.Invoking(d => d.Remove(1)).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -112,11 +106,8 @@ namespace Appegy.Storage.CollectionTests
             var dictionary = new ReactiveDictionary<int, string> { { 1, "one" }, { 2, "two" } };
             dictionary.Dispose();
 
-            // Act
-            Action action = () => dictionary.Clear();
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            dictionary.Invoking(d => d.Clear()).Should().Throw<ObjectDisposedException>();
         }
 
         [Test]
@@ -126,11 +117,8 @@ namespace Appegy.Storage.CollectionTests
             var dictionary = new ReactiveDictionary<int, string> { { 1, "one" }, { 2, "two" } };
             dictionary.Dispose();
 
-            // Act
-            Action action = () => dictionary[1] = "uno";
-
             // Assert
-            action.Should().Throw<ObjectDisposedException>();
+            dictionary.Invoking(d => d[1] = "uno").Should().Throw<ObjectDisposedException>();
         }
 
         [Test]

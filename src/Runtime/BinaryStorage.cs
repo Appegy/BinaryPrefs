@@ -1,17 +1,18 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using UnityEngine.Pool;
+using Debug = UnityEngine.Debug;
 
 namespace Appegy.Storage
 {
     /// <summary> Manages a binary storage system for saving, retrieving, and managing records of various types. </summary>
     public partial class BinaryStorage : IDisposable, IBinaryStorage
     {
-        private readonly string _storageFilePath;
-        private readonly StoragePersistence _persistence;
+        private readonly string _key;
+        private readonly IStorageBackend _backend;
+        private readonly StorageFormat _format;
         private readonly IReadOnlyList<BinarySection> _supportedTypes;
         private readonly Dictionary<Type, int> _sectionIndexByType;
         private readonly Dictionary<string, Record> _data = new();
@@ -33,12 +34,12 @@ namespace Appegy.Storage
         public bool IsDisposed { get; private set; }
 
         /// <summary> Initializes a new instance of the <see cref="BinaryStorage"/> class. </summary>
-        /// <param name="storageFilePath">The file path for storing data.</param>
+        /// <param name="key">The key the backend keeps the storage under.</param>
         /// <param name="supportedTypes">The list of supported types for storage.</param>
-        /// <param name="saveOnBackgroundThread">Whether the storage file is written on a background thread.</param>
-        internal BinaryStorage(string storageFilePath, IReadOnlyList<BinarySection> supportedTypes, bool saveOnBackgroundThread)
+        /// <param name="backend">Where the bytes of the storage are kept.</param>
+        internal BinaryStorage(string key, IReadOnlyList<BinarySection> supportedTypes, IStorageBackend backend)
         {
-            _storageFilePath = storageFilePath;
+            _key = key;
             _supportedTypes = supportedTypes;
             _sectionIndexByType = new Dictionary<Type, int>(supportedTypes.Count);
             for (var i = 0; i < supportedTypes.Count; i++)
@@ -46,7 +47,8 @@ namespace Appegy.Storage
                 _sectionIndexByType[supportedTypes[i].Type] = i;
             }
             _decreaseCounter = DecreaseCounter;
-            _persistence = new StoragePersistence(storageFilePath, supportedTypes, saveOnBackgroundThread);
+            _backend = backend;
+            _format = new StorageFormat(supportedTypes);
         }
 
         #region Events
@@ -295,11 +297,12 @@ namespace Appegy.Storage
             return count;
         }
 
-        /// <summary> Saves the current data to disk and waits until it is there. </summary>
+        /// <summary> Saves the current data and waits until the backend holds it in its final place. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         public virtual void Save()
         {
-            SaveDataOnDisk(true);
+            SaveData();
+            _backend.Flush(_key);
         }
 
         /// <summary> Begins a scope for making multiple changes. </summary>
@@ -433,9 +436,7 @@ namespace Appegy.Storage
                 throw new UnregisteredTypeException(typeof(T));
             }
 
-            var section = (TypedBinarySection<T>)_supportedTypes[typeIndex];
             var record = new Record<T>(value, typeIndex);
-            section.Count++;
             _data.Add(key, record);
             TrackCollectionOf(record, key);
             MarkChanged();
@@ -458,7 +459,6 @@ namespace Appegy.Storage
 
             var section = _supportedTypes[typeIndex];
             var record = section.CreateRecord(value, typeIndex);
-            section.Count++;
             _data.Add(key, record);
             MarkChanged();
             OnKeyAdded?.Invoke(key);
@@ -495,7 +495,6 @@ namespace Appegy.Storage
                 return false;
             }
             UntrackCollectionOf(value);
-            _supportedTypes[value.TypeIndex].Count--;
             _data.Remove(key);
             MarkChanged();
             OnKeyRemoved?.Invoke(key);
@@ -513,10 +512,6 @@ namespace Appegy.Storage
                     UntrackCollectionOf(record);
                 }
                 _data.Clear();
-                for (var i = 0; i < _supportedTypes.Count; i++)
-                {
-                    _supportedTypes[i].Count = 0;
-                }
                 MarkChanged();
             }
         }
@@ -620,7 +615,7 @@ namespace Appegy.Storage
                 _hasUnsavedChanges = true;
                 return;
             }
-            SaveDataOnDisk(false);
+            SaveData();
         }
 
         /// <summary> Throws an exception if the storage has been disposed. </summary>
@@ -629,7 +624,7 @@ namespace Appegy.Storage
         {
             if (IsDisposed)
             {
-                throw new ObjectDisposedException($"{nameof(BinaryStorage)}: {_storageFilePath}", $"Cannot '{action}' on a disposed storage.");
+                throw new ObjectDisposedException($"{nameof(BinaryStorage)}: {_key}", $"Cannot '{action}' on a disposed storage.");
             }
         }
 
@@ -648,7 +643,7 @@ namespace Appegy.Storage
 
         #region Dispose
 
-        /// <summary> Writes any unsaved data to disk, disposes the stored collections and releases the storage. </summary>
+        /// <summary> Saves unsaved data when auto-save is on, waits until the backend holds everything saved, disposes the stored collections and releases the storage. When saving throws, the storage is still released and the exception reaches the caller. </summary>
         public virtual void Dispose()
         {
             if (IsDisposed)
@@ -656,62 +651,79 @@ namespace Appegy.Storage
                 return;
             }
 
-            if (AutoSave && (_hasUnsavedChanges || !_persistence.Flush()))
+            try
             {
-                SaveDataOnDisk(true);
+                if (AutoSave && _hasUnsavedChanges)
+                {
+                    SaveData();
+                }
+                _backend.Flush(_key);
             }
-            else if (!AutoSave)
+            finally
             {
-                _persistence.Flush();
+                foreach (var record in _data.Values)
+                {
+                    UntrackCollectionOf(record);
+                }
+
+                OnKeyAdded = null;
+                OnKeyChanged = null;
+                OnKeyRemoved = null;
+
+                _data.Clear();
+
+                IsDisposed = true;
             }
-
-            foreach (var record in _data.Values)
-            {
-                UntrackCollectionOf(record);
-            }
-
-            OnKeyAdded = null;
-            OnKeyChanged = null;
-            OnKeyRemoved = null;
-
-            _data.Clear();
-            for (var i = 0; i < _supportedTypes.Count; i++)
-            {
-                _supportedTypes[i].Count = 0;
-            }
-
-            IsDisposed = true;
         }
 
         #endregion
 
-        #region File System IO
+        #region Persistence
 
-        /// <summary> Loads the data from disk into memory. </summary>
+        /// <summary> Loads the data from the backend into memory. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-        /// <exception cref="IOException"> An I/O error occurred </exception>
-        /// <exception cref="StorageFileCorruptedException"> Neither the file nor its backup can be read and <paramref name="corruptedFileBehaviour"/> is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
+        /// <exception cref="StorageCorruptedException"> The bytes from the backend cannot be read and <paramref name="corruptedDataBehaviour"/> is <see cref="CorruptedDataBehaviour.ThrowException"/>. </exception>
         /// <exception cref="KeyLoadFailedException"> A key failed to load and <paramref name="keyLoadFailedBehaviour"/> is <see cref="KeyLoadFailedBehaviour.ThrowException"/>. </exception>
-        private void LoadDataFromDisk(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
+        private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedDataBehaviour corruptedDataBehaviour)
         {
             ThrowIfDisposed();
-            _persistence.Load(_data, keyLoadFailedBehaviour, corruptedFileBehaviour);
+            var bytes = _backend.Load(_key);
+            if (bytes != null && !_format.TryRead(_key, bytes, _data, keyLoadFailedBehaviour, out var failure))
+            {
+                switch (corruptedDataBehaviour)
+                {
+                    case CorruptedDataBehaviour.ThrowException:
+                        throw failure;
+                    case CorruptedDataBehaviour.ResetToEmpty:
+                        break;
+                    case CorruptedDataBehaviour.ResetToEmptyWithError:
+                        Debug.LogException(failure);
+                        break;
+                    default:
+                        throw new UnexpectedEnumException(typeof(CorruptedDataBehaviour), corruptedDataBehaviour);
+                }
+            }
             foreach (var pair in _data)
             {
                 TrackCollectionOf(pair.Value, pair.Key);
             }
         }
 
-        /// <summary> Saves the data from memory to disk. </summary>
-        /// <param name="waitForDisk">Whether to block until the data has actually reached the disk.</param>
+        /// <summary> Hands the data from memory to the backend, or deletes it there when the storage is empty. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-        /// <exception cref="IOException"> An I/O error occurred </exception>
-        private void SaveDataOnDisk(bool waitForDisk)
+        private void SaveData()
         {
             ThrowIfDisposed();
             try
             {
-                _persistence.Save(_data, waitForDisk);
+                if (_data.Count == 0)
+                {
+                    _backend.Delete(_key);
+                }
+                else
+                {
+                    _backend.Save(_key, _format.Write(_data));
+                }
             }
             catch
             {

@@ -6,7 +6,6 @@ namespace Appegy.Storage
 {
     internal abstract class BinarySection
     {
-        public int Count { get; set; }
         public TypeSerializer Serializer { get; }
 
         protected BinarySection(TypeSerializer serializer)

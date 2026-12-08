@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 
 namespace Appegy.Storage
 {
@@ -8,8 +7,8 @@ namespace Appegy.Storage
     /// </summary>
     public class DuplicateTypeSerializerException : Exception
     {
-        public DuplicateTypeSerializerException(TypeSerializer newSerializer, TypeSerializer existingSerializer, string storagePath)
-            : base($"Duplicate serializer detected in '{Path.GetFileName(storagePath)}'. " +
+        public DuplicateTypeSerializerException(TypeSerializer newSerializer, TypeSerializer existingSerializer, string key)
+            : base($"Duplicate serializer detected in storage '{key}'. " +
                    $"Attempted: {newSerializer.GetType().Name} (TypeName: '{newSerializer.TypeName}'); " +
                    $"Already registered: {existingSerializer.GetType().Name} (TypeName: '{existingSerializer.TypeName}').")
         {

@@ -92,7 +92,7 @@ namespace Appegy.Storage
         /// <returns>The number of keys removed.</returns>
         int RemoveAll();
 
-        /// <summary> Saves the current data to disk. </summary>
+        /// <summary> Saves the current data and waits until the storage backend holds it in its final place. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         void Save();
 

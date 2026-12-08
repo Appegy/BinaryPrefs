@@ -16,6 +16,14 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void StringSerializer_WhenLengthExceedsRemainingBytes_ThenThrowsBeforeAllocating()
+        {
+            var data = new byte[] { 0xFF, 0xFF, 0xFF, 0x7F, 1, 2, 3 };
+
+            FluentActions.Invoking(() => ReadString(data)).Should().Throw<EndOfStreamException>().WithMessage("*only 3 are left*");
+        }
+
+        [Test]
         public void CharSerializer_WhenBodyTruncated_ThenThrows()
         {
             var data = new byte[] { 1 };
