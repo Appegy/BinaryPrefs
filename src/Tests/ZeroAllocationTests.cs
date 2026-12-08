@@ -325,14 +325,20 @@ namespace Appegy.Storage
             sections[0].Count++;
             sections[1].Count++;
 
-            var serializer = new StorageSerializer(sections);
+            var backend = new LengthSinkBackend();
+            var persistence = new StoragePersistence("buffer", backend, sections);
 
-            ShouldNotAllocate("StorageSerializer.Serialize", () =>
-            {
-                var snapshot = serializer.Serialize(data);
-                _intSink += snapshot.Span.Length;
-                snapshot.Release();
-            });
+            ShouldNotAllocate("StoragePersistence.Save", () => persistence.Save(data));
+            backend.SavedLength.Should().BeGreaterThan(0);
+        }
+
+        private sealed class LengthSinkBackend : IStorageBackend
+        {
+            public int SavedLength { get; private set; }
+            public byte[] Load(string key) => null;
+            public void Save(string key, ReadOnlySpan<byte> data) => SavedLength = data.Length;
+            public void Delete(string key) { }
+            public void Close(string key) { }
         }
 
         #endregion

@@ -8,15 +8,11 @@ namespace Appegy.Storage
         private readonly byte[] _buffer;
         private readonly int _length;
 
-        public StorageSnapshot(byte[] buffer, int length)
+        private StorageSnapshot(byte[] buffer, int length)
         {
             _buffer = buffer;
             _length = length;
         }
-
-        public static StorageSnapshot Empty => default;
-
-        public bool IsEmpty => _buffer == null;
 
         public ReadOnlySpan<byte> Span => new(_buffer, 0, _length);
 
@@ -29,10 +25,7 @@ namespace Appegy.Storage
 
         public void Release()
         {
-            if (_buffer != null)
-            {
-                ArrayPool<byte>.Shared.Return(_buffer);
-            }
+            ArrayPool<byte>.Shared.Return(_buffer);
         }
     }
 }

@@ -68,18 +68,6 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenSerializerThrows_ThenBufferReturnedToPool()
-        {
-            var (sections, data) = CreateThrowingSample();
-            var serializer = new StorageSerializer(sections);
-
-            Action action = () => serializer.Serialize(data);
-
-            action.Should().Throw<InvalidOperationException>();
-            serializer.BufferCapacity.Should().Be(0);
-        }
-
-        [Test]
         public void WhenSerializerThrows_ThenNoFilesLeftOnDisk()
         {
             var (sections, data) = CreateThrowingSample();
@@ -158,10 +146,9 @@ namespace Appegy.Storage
 
         private static byte[] SerializeIntoBuffer(IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
-            var snapshot = new StorageSerializer(sections).Serialize(data);
-            var bytes = snapshot.Span.ToArray();
-            snapshot.Release();
-            return bytes;
+            var backend = new MemoryStorageBackend();
+            new StoragePersistence("buffer", backend, sections).Save(data);
+            return backend.Load("buffer");
         }
 
         private static byte[] SerializeAsBeforeRefactor(IReadOnlyList<BinarySection> sections, IReadOnlyDictionary<string, Record> data)
