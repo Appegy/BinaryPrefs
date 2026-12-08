@@ -8,10 +8,6 @@ namespace Appegy.Storage
 {
     public partial class BinaryStorage
     {
-        static partial void LockFilePathInEditor(string filePath);
-        static partial void ThrowIfFilePathLocked(string filePath);
-        static partial void UnlockFilePathInEditor(string filePath);
-
         /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings. </summary>
         /// <param name="filePath">The file path for the storage.</param>
         /// <returns>A configured <see cref="BinaryStorage"/> instance.</returns>
@@ -28,16 +24,13 @@ namespace Appegy.Storage
         /// <returns>A <see cref="Builder"/> for configuring the <see cref="BinaryStorage"/> instance.</returns>
         public static Builder Construct(string filePath)
         {
-            ThrowIfFilePathLocked(filePath);
             return new Builder(filePath);
         }
 
         /// <summary> Deletes every file of the storage at the specified path: the storage file, its <c>.bak</c> and <c>.tmp</c> files. </summary>
         /// <param name="filePath">The file path for the storage.</param>
-        /// <exception cref="Exception">Thrown in the Editor if a storage is still open on this path.</exception>
         public static void Delete(string filePath)
         {
-            ThrowIfFilePathLocked(filePath);
             StorageFile.Of(filePath).Remove();
         }
 
@@ -258,7 +251,6 @@ namespace Appegy.Storage
                 storage.MissingKeyBehavior = _missingKeyBehavior;
                 storage.TypeMismatchBehaviour = _typeMismatchBehaviour;
                 storage.LoadDataFromDisk(keyLoadFailedBehaviour, _corruptedFileBehaviour);
-                LockFilePathInEditor(_filePath);
                 return storage;
             }
         }

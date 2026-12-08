@@ -681,7 +681,6 @@ namespace Appegy.Storage
             }
 
             IsDisposed = true;
-            UnlockFilePathInEditor(_storageFilePath);
         }
 
         #endregion
