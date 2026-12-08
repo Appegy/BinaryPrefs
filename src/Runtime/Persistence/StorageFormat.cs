@@ -24,12 +24,16 @@ namespace Appegy.Storage
             writer.Write(0L);
 
             // #03 <---> Store amount of used serializers
+            Span<bool> usedSections = stackalloc bool[sections.Count];
+            foreach (var record in data.Values)
+            {
+                usedSections[record.TypeIndex] = true;
+            }
             writer.Write(sections.Count);
             for (var i = 0; i < sections.Count; i++)
             {
                 // #04 <---> Write only name of serializer type
-                var section = sections[i];
-                writer.Write(section.Count > 0 ? section.TypeName : string.Empty);
+                writer.Write(usedSections[i] ? sections[i].TypeName : string.Empty);
             }
 
             // #05 <---> Store amount of records in storage
@@ -215,8 +219,6 @@ namespace Appegy.Storage
             }
 
             data.Add(header.Key, value);
-
-            fileSection.Section.Count++;
             return true;
         }
 

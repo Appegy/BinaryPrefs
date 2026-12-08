@@ -323,8 +323,6 @@ namespace Appegy.Storage
                 { "int", new Record<int>(42, 0) },
                 { "string", new Record<string>("hello", 1) }
             };
-            sections[0].Count++;
-            sections[1].Count++;
 
             var serializer = new StorageSerializer(sections);
 

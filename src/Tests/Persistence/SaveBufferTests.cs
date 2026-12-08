@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Appegy.Storage.Serializers;
 using FluentAssertions;
@@ -126,12 +127,10 @@ namespace Appegy.Storage
                 new TypedBinarySection<bool>(BooleanSerializer.Shared)
             };
             var data = new Dictionary<string, Record> { { "int", new Record<int>(42, 0) } };
-            sections[0].Count++;
             var value = new string('x', stringLength);
             for (var i = 0; i < stringKeys; i++)
             {
                 data.Add($"string_{i}", new Record<string>(value, 1));
-                sections[1].Count++;
             }
             return (sections, data);
         }
@@ -140,7 +139,6 @@ namespace Appegy.Storage
         {
             var sections = new List<BinarySection> { new TypedBinarySection<int>(new ThrowingSerializer()) };
             var data = new Dictionary<string, Record> { { "boom", new Record<int>(1, 0) } };
-            sections[0].Count++;
             return (sections, data);
         }
 
@@ -158,9 +156,10 @@ namespace Appegy.Storage
                 writer.Write(0L);
 
                 writer.Write(sections.Count);
-                foreach (var section in sections)
+                for (var i = 0; i < sections.Count; i++)
                 {
-                    writer.Write(section.Count > 0 ? section.TypeName : string.Empty);
+                    var index = i;
+                    writer.Write(data.Values.Any(record => record.TypeIndex == index) ? sections[i].TypeName : string.Empty);
                 }
 
                 writer.Write(data.Count);

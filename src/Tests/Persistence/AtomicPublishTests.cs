@@ -127,7 +127,6 @@ namespace Appegy.Storage
         {
             var sections = CreateSections();
             var data = new Dictionary<string, Record> { { "value", new Record<int>(value, 0) } };
-            sections[0].Count++;
             return (sections, data);
         }
 

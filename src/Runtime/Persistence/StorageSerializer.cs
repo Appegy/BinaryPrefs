@@ -35,18 +35,9 @@ namespace Appegy.Storage
             }
             catch (Exception exception) when (exception is not KeyLoadFailedException)
             {
-                Clear(data);
+                data.Clear();
                 failure = exception as StorageCorruptedException ?? new StorageCorruptedException(key, exception.Message, exception);
                 return false;
-            }
-        }
-
-        public void Clear(Dictionary<string, Record> data)
-        {
-            data.Clear();
-            for (var i = 0; i < _sections.Count; i++)
-            {
-                _sections[i].Count = 0;
             }
         }
     }

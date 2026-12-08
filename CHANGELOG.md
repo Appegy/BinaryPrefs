@@ -27,6 +27,9 @@ Where a storage keeps its bytes is now pluggable: the builder takes an `IStorage
 - The empty `BinaryPrefsExplorer` editor window and the `Appegy.BinaryStorage.Editor` assembly.
 - The Editor check that threw when a storage was opened or deleted while another storage was open on the same path.
 
+### Fixed
+- Two storages built from one builder no longer share type bookkeeping. Before, disposing or emptying one of them made the other save its keys without their type names, and those keys were lost on the next load.
+
 ## [1.2.1] - 2026-10-06
 
 ### Added

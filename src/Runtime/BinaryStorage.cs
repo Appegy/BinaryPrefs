@@ -436,9 +436,7 @@ namespace Appegy.Storage
                 throw new UnregisteredTypeException(typeof(T));
             }
 
-            var section = (TypedBinarySection<T>)_supportedTypes[typeIndex];
             var record = new Record<T>(value, typeIndex);
-            section.Count++;
             _data.Add(key, record);
             TrackCollectionOf(record, key);
             MarkChanged();
@@ -461,7 +459,6 @@ namespace Appegy.Storage
 
             var section = _supportedTypes[typeIndex];
             var record = section.CreateRecord(value, typeIndex);
-            section.Count++;
             _data.Add(key, record);
             MarkChanged();
             OnKeyAdded?.Invoke(key);
@@ -498,7 +495,6 @@ namespace Appegy.Storage
                 return false;
             }
             UntrackCollectionOf(value);
-            _supportedTypes[value.TypeIndex].Count--;
             _data.Remove(key);
             MarkChanged();
             OnKeyRemoved?.Invoke(key);
@@ -516,10 +512,6 @@ namespace Appegy.Storage
                     UntrackCollectionOf(record);
                 }
                 _data.Clear();
-                for (var i = 0; i < _supportedTypes.Count; i++)
-                {
-                    _supportedTypes[i].Count = 0;
-                }
                 MarkChanged();
             }
         }
@@ -675,10 +667,6 @@ namespace Appegy.Storage
             OnKeyRemoved = null;
 
             _data.Clear();
-            for (var i = 0; i < _supportedTypes.Count; i++)
-            {
-                _supportedTypes[i].Count = 0;
-            }
 
             IsDisposed = true;
         }
@@ -694,7 +682,6 @@ namespace Appegy.Storage
         private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedDataBehaviour corruptedDataBehaviour)
         {
             ThrowIfDisposed();
-            _serializer.Clear(_data);
             var bytes = _backend.Load(_key);
             if (bytes != null && !_serializer.TryDeserialize(_key, bytes, _data, keyLoadFailedBehaviour, out var failure))
             {

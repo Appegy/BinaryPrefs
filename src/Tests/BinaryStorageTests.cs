@@ -1074,5 +1074,43 @@ namespace Appegy.Storage
         }
 
         #endregion
+
+        #region Storages from one builder
+
+        [Test]
+        public void WhenTwoStoragesBuiltFromOneBuilder_AndOneDisposed_ThenOtherSavesAllKeys()
+        {
+            var builder = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
+                .AddPrimitiveTypes();
+            using var storage = builder.Build();
+            storage.Set("score", 7);
+
+            builder.Build().Dispose();
+            storage.Save();
+
+            using var reloaded = builder.Build();
+            reloaded.Get<int>("score").Should().Be(7);
+        }
+
+        [Test]
+        public void WhenTwoStoragesBuiltFromOneBuilder_AndOneEmptied_ThenOtherSavesAllKeys()
+        {
+            var builder = BinaryStorage.Construct(StoragePath)
+                .WithBackend(Backend)
+                .AddPrimitiveTypes();
+            using var storage = builder.Build();
+            storage.Set("score", 7);
+
+            using var other = builder.Build();
+            other.Set("level", 3);
+            other.RemoveAll();
+            storage.Save();
+
+            using var reloaded = builder.Build();
+            reloaded.Get<int>("score").Should().Be(7);
+        }
+
+        #endregion
     }
 }
