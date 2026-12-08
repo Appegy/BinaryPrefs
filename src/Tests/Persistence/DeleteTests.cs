@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using FluentAssertions;
 using NUnit.Framework;
@@ -10,7 +9,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageDeleted_ThenEveryFileIsGone()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SaveJsonCopyForDebug(true).Build())
+            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
             {
                 storage.Set("a", 1);
                 storage.Save();
@@ -24,7 +23,6 @@ namespace Appegy.Storage
             File.Exists(StoragePath).Should().BeFalse();
             File.Exists(BackupPath).Should().BeFalse();
             File.Exists(TempPath).Should().BeFalse();
-            File.Exists(JsonPath).Should().BeFalse();
         }
 
         [Test]
@@ -37,18 +35,6 @@ namespace Appegy.Storage
 
             File.Exists(TempPath).Should().BeFalse();
             File.Exists(BackupPath).Should().BeFalse();
-        }
-
-        [Test]
-        public void WhenStorageIsOpen_ThenDeleteThrowsInEditor()
-        {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
-            storage.Set("a", 1);
-            storage.Save();
-
-            FluentActions.Invoking(() => BinaryStorage.Delete(StoragePath)).Should().Throw<Exception>();
-
-            File.Exists(StoragePath).Should().BeTrue();
         }
 
         [Test]

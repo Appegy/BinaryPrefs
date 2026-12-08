@@ -8,10 +8,6 @@ namespace Appegy.Storage
 {
     public partial class BinaryStorage
     {
-        static partial void LockFilePathInEditor(string filePath);
-        static partial void ThrowIfFilePathLocked(string filePath);
-        static partial void UnlockFilePathInEditor(string filePath);
-
         /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings. </summary>
         /// <param name="filePath">The file path for the storage.</param>
         /// <returns>A configured <see cref="BinaryStorage"/> instance.</returns>
@@ -28,19 +24,14 @@ namespace Appegy.Storage
         /// <returns>A <see cref="Builder"/> for configuring the <see cref="BinaryStorage"/> instance.</returns>
         public static Builder Construct(string filePath)
         {
-            ThrowIfFilePathLocked(filePath);
             return new Builder(filePath);
         }
 
-        /// <summary> Deletes every file of the storage at the specified path: the storage file, its <c>.bak</c> and <c>.tmp</c> files and the debug JSON copy. </summary>
+        /// <summary> Deletes every file of the storage at the specified path: the storage file, its <c>.bak</c> and <c>.tmp</c> files. </summary>
         /// <param name="filePath">The file path for the storage.</param>
-        /// <exception cref="Exception">Thrown in the Editor if a storage is still open on this path.</exception>
         public static void Delete(string filePath)
         {
-            ThrowIfFilePathLocked(filePath);
-            var file = StorageFile.Of(filePath);
-            file.Remove();
-            file.RemoveDebugJson();
+            StorageFile.Of(filePath).Remove();
         }
 
         /// <summary> Provides a fluent interface for configuring and building a <see cref="BinaryStorage"/> instance. </summary>
@@ -50,7 +41,6 @@ namespace Appegy.Storage
             private readonly List<BinarySection> _serializers = new();
             private bool _autoSave;
             private bool _saveOnBackgroundThread = true;
-            private bool _saveJsonForDebug;
             private MissingKeyBehavior _missingKeyBehavior = MissingKeyBehavior.InitializeWithDefaultValue;
             private TypeMismatchBehaviour _typeMismatchBehaviour = TypeMismatchBehaviour.ThrowException;
             private CorruptedFileBehaviour _corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError;
@@ -79,16 +69,6 @@ namespace Appegy.Storage
             public Builder SaveOnBackgroundThread(bool enabled = true)
             {
                 _saveOnBackgroundThread = enabled;
-                return this;
-            }
-
-            /// <summary> Enables writing a human-readable JSON copy of the storage next to the binary file for debugging. </summary>
-            /// <remarks> The JSON copy is write-only and never loaded back; the binary file remains the only source of truth. Pass a build-type check (for example, a development-build flag) to toggle it without changing the rest of the configuration. </remarks>
-            /// <param name="enabled">Whether the JSON debug copy should be written on each save.</param>
-            /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
-            public Builder SaveJsonCopyForDebug(bool enabled = true)
-            {
-                _saveJsonForDebug = enabled;
                 return this;
             }
 
@@ -268,11 +248,9 @@ namespace Appegy.Storage
             {
                 var storage = new BinaryStorage(_filePath, _serializers, _saveOnBackgroundThread);
                 storage.AutoSave = _autoSave;
-                storage.SaveJsonCopyForDebug = _saveJsonForDebug;
                 storage.MissingKeyBehavior = _missingKeyBehavior;
                 storage.TypeMismatchBehaviour = _typeMismatchBehaviour;
                 storage.LoadDataFromDisk(keyLoadFailedBehaviour, _corruptedFileBehaviour);
-                LockFilePathInEditor(_filePath);
                 return storage;
             }
         }

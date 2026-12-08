@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.ExceptionServices;
-using System.Text;
 
 namespace Appegy.Storage
 {
@@ -9,19 +8,16 @@ namespace Appegy.Storage
     {
         internal const string TempFileExtension = ".tmp";
         internal const string BackupFileExtension = ".bak";
-        internal const string DebugJsonFileExtension = ".json";
 
         private const int NoBuffering = 1;
 
         private static readonly ConcurrentDictionary<string, StorageFile> _files = new();
-        private static readonly UTF8Encoding _debugJsonEncoding = new(false);
 
         internal delegate bool ReadAttempt(string filePath, out StorageFileCorruptedException failure);
 
         public readonly string Main;
         public readonly string Temp;
         public readonly string Backup;
-        public readonly string DebugJson;
 
         private readonly object _publishGate = new();
 
@@ -30,7 +26,6 @@ namespace Appegy.Storage
             Main = mainFilePath;
             Temp = mainFilePath + TempFileExtension;
             Backup = mainFilePath + BackupFileExtension;
-            DebugJson = mainFilePath + DebugJsonFileExtension;
         }
 
         public static StorageFile Of(string filePath)
@@ -78,17 +73,6 @@ namespace Appegy.Storage
             {
                 RemoveFiles();
             }
-        }
-
-        public void WriteDebugJson(string json)
-        {
-            EnsureDirectoryExists();
-            File.WriteAllText(DebugJson, json, _debugJsonEncoding);
-        }
-
-        public void RemoveDebugJson()
-        {
-            DeleteFileIfExists(DebugJson);
         }
 
         public void Load(ReadAttempt tryRead)
