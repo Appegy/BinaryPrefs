@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Appegy.Storage.Serializers;
@@ -141,6 +142,24 @@ namespace Appegy.Storage
             });
 
             StorageFormat.IsStructurallyValid(bytes).Should().BeFalse();
+        }
+
+        [Test]
+        public void WhenKeyIsDuplicatedAfterAFailedRecord_ThenCheckAndReadBothReportCorruption()
+        {
+            var bytes = Build(writer =>
+            {
+                WriteHeader(writer, 2);
+                writer.Write("a");
+                writer.Write(7);
+                writer.Write(4L);
+                writer.Write(1);
+                WriteRecord(writer, "a", 2);
+            });
+            var sections = new List<BinarySection> { new TypedBinarySection<int>(Int32Serializer.Shared) };
+
+            StorageFormat.IsStructurallyValid(bytes).Should().BeFalse();
+            FluentActions.Invoking(() => StorageFormat.Read("key", new MemoryStream(bytes), sections, new Dictionary<string, Record>(), KeyLoadFailedBehaviour.Ignore)).Should().Throw<StorageCorruptedException>();
         }
 
         [Test]

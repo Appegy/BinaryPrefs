@@ -94,10 +94,15 @@ namespace Appegy.Storage
             var fileSections = ReadHeader(storageKey, sections, reader, out var recordCount);
             var length = stream.Length;
             data.EnsureCapacity((int)Math.Min(recordCount, (length - stream.Position) / MinimumRecordSize));
+            var keys = new HashSet<string>();
 
             for (var i = 0; i < recordCount; i++)
             {
                 var header = ReadRecordHeader(storageKey, reader, length);
+                if (!keys.Add(header.Key))
+                {
+                    throw new StorageCorruptedException(storageKey, $"Duplicate key '{header.Key}'");
+                }
                 if (!TryReadRecord(storageKey, fileSections, data, reader, header, keyLoadFailedBehaviour))
                 {
                     stream.Position = Math.Min(header.ValuePosition + header.Size, length);
@@ -209,10 +214,7 @@ namespace Appegy.Storage
                 return false;
             }
 
-            if (!data.TryAdd(header.Key, value))
-            {
-                throw new StorageCorruptedException(storageKey, $"Duplicate key '{header.Key}'");
-            }
+            data.Add(header.Key, value);
 
             fileSection.Section.Count++;
             return true;
