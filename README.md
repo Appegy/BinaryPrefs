@@ -27,6 +27,7 @@ And the feature I like most: **every change is saved on its own**. As soon as yo
 - [Collections](#collections)
 - [Batch changes](#batch-changes)
 - [Saving](#saving)
+- [Storage backends](#storage-backends)
 - [Change events](#change-events)
 - [Nested storage](#nested-storage)
 - [Behavior reference](#behavior-reference)
@@ -80,7 +81,7 @@ float speed = storage.Get("player_speed", 1.0f);
 string name = storage.Get("player_name", "Unknown");
 ```
 
-> `BinaryStorage` implements `IDisposable`. Dispose it (e.g. with `using`) to flush and release the file. In the Editor the file path is locked while a storage instance is open, preventing accidental concurrent access to the same file.
+> `BinaryStorage` implements `IDisposable`. Dispose it (e.g. with `using`): it waits until every save has reached the file and releases the storage. Keep one open storage per path: two open instances on the same path overwrite each other's changes.
 
 ## Configuring storage
 
@@ -95,9 +96,9 @@ using var storage = BinaryStorage.Construct(path)
     .SupportDictionariesOf<string, int>()                 // dictionary of supported types
     .SetMissingKeyBehaviour(MissingKeyBehavior.ReturnDefaultValueOnly)
     .SetTypeMismatchBehaviour(TypeMismatchBehaviour.OverrideValueAndType)
-    .SetCorruptedFileBehaviour(CorruptedFileBehaviour.ResetToEmptyWithError)
+    .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmptyWithError)
     .EnableAutoSaveOnChange()
-    .SaveOnBackgroundThread(true)                          // on by default, false writes the file before every change returns
+    .WithBackend(FileStorageBackend.Default)               // where the bytes are kept; this one is the default
     .Build(KeyLoadFailedBehaviour.IgnoreWithWarning);
 ```
 
@@ -172,24 +173,50 @@ The change is serialized on your thread and handed to a shared background writer
 
 Writes are atomic: the data goes to a `.tmp` file first, is flushed to the disk, and only then replaces the storage file. The previous save stays next to it as a `.bak` file. A process killed in the window between the change and the write loses only the last change.
 
-On load, if the storage file cannot be read, the storage takes the `.bak` file instead, and if a save was stopped while the files were being swapped, it takes the `.tmp` file. When nothing can be read, [CorruptedFileBehaviour](#corruptedfilebehaviour) decides what happens.
+On load, if the storage file cannot be read, the storage takes the `.bak` file instead, and if a save was stopped while the files were being swapped, it takes the `.tmp` file. When nothing can be read, [CorruptedDataBehaviour](#corrupteddatabehaviour) decides what happens.
 
 Need to apply many changes as a single write? Wrap them in a [change scope](#batch-changes) - auto-save then fires once, when the scope ends.
 
-If you prefer full manual control, skip `EnableAutoSaveOnChange` and persist yourself. `Save()` blocks until the data has actually reached the disk - it writes the file on your thread rather than queueing behind the background writer:
+If you prefer full manual control, skip `EnableAutoSaveOnChange` and save yourself. `Save()` goes through the same background writer as auto-save and returns without waiting for the disk:
 
 ```csharp
 storage.Save();
 ```
 
-Disposing a storage writes out whatever is still pending. To go back to writing the file before every change returns, turn the background writer off:
+Disposing a storage waits until everything saved has reached the file. To write the file before every save returns, give the storage a file backend without the background writer:
 
 ```csharp
 using var storage = BinaryStorage.Construct(path)
     .AddPrimitiveTypes()
-    .SaveOnBackgroundThread(false)
+    .WithBackend(new FileStorageBackend(writeOnBackgroundThread: false))
     .Build();
 ```
+
+## Storage backends
+
+A storage serializes its data into bytes and hands them to a backend, an `IStorageBackend`, which keeps them under the key the storage was constructed with. The backend decides where the bytes go and when.
+
+- `FileStorageBackend` - one file per storage, the key is the file path. Atomic writes, the `.bak` fallback and the background writer described above all live here. `FileStorageBackend.Default` is used when the builder gets no backend.
+- `MemoryStorageBackend` - keeps the bytes in memory only. Use it for data that needs no persistence and in tests.
+
+Any other place - a platform save API, a cloud key-value store - takes a class with four methods:
+
+```csharp
+public sealed class CloudBackend : IStorageBackend
+{
+    public byte[] Load(string key) => Cloud.Get(key);                                   // null when nothing is saved
+    public void Save(string key, ReadOnlySpan<byte> data) => Cloud.Set(key, data.ToArray());
+    public void Delete(string key) => Cloud.Remove(key);
+    public void Close(string key) => Cloud.Flush();                                     // the storage is disposed
+}
+
+using var storage = BinaryStorage.Construct("player")
+    .AddPrimitiveTypes()
+    .WithBackend(new CloudBackend())
+    .Build();
+```
+
+The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default`; for any other backend call its `Delete(key)`.
 
 ## Change events
 
@@ -201,11 +228,11 @@ storage.OnKeyRemoved += key => Debug.Log($"Removed: {key}");
 
 ## Nested storage
 
-`CreateChild` returns an `IBinaryStorage` view scoped under a prefix, useful for grouping keys (e.g. per player or per feature) while sharing one file:
+`CreateChild` returns an `IBinaryStorage` view scoped under a prefix, useful for grouping keys (e.g. per player or per feature) while sharing one storage:
 
 ```csharp
 IBinaryStorage player1 = storage.CreateChild("player1");
-player1.Set("score", 100); // stored under the "player1" prefix in the same file
+player1.Set("score", 100); // stored under the "player1" prefix in the same storage
 ```
 
 ## Behavior reference
@@ -231,9 +258,9 @@ Passed to `Build`; controls what happens when a key fails to deserialize on load
 - `IgnoreWithWarning` - skip the bad key and log a warning (default).
 
 <!-- omit from toc -->
-### CorruptedFileBehaviour
-Controls what `Build` does when neither the storage file nor its backup can be read. In every mode the unreadable files are removed, so the next start is clean. An error on opening the file (no access, the file is locked) is not a corrupted file: it always reaches the caller and the files stay.
-- `ThrowException` - throw a `StorageFileCorruptedException`.
+### CorruptedDataBehaviour
+Controls what `Build` does when the bytes from the backend cannot be read. With `FileStorageBackend` that means neither the storage file nor its backup can be read; the backend removes the unreadable files, so the next start is clean. An error the backend throws while loading (no access, the file is locked) is not corrupted data: it always reaches the caller.
+- `ThrowException` - throw a `StorageCorruptedException`.
 - `ResetToEmpty` - start with an empty storage.
 - `ResetToEmptyWithError` - start with an empty storage and log the exception (default).
 

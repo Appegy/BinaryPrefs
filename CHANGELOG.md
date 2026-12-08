@@ -6,8 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
 ## [Unreleased]
+Where a storage keeps its bytes is now pluggable: the builder takes an `IStorageBackend`, and files are one backend among others. Save files on disk keep their format and load as before.
+
+### Added
+- `IStorageBackend` with `Load`, `Save`, `Delete` and `Close` by key, and `WithBackend(IStorageBackend)` on the builder.
+- `FileStorageBackend`, the default: one file per storage with `.tmp` and `.bak` files and an optional background writer, as before.
+- `MemoryStorageBackend`, which keeps storages in memory only.
+
+### Changed
+- `Save()` hands the data to the backend and no longer waits for the disk. `Dispose()` still waits until everything saved is in the file.
+- Renamed `StorageFileCorruptedException` to `StorageCorruptedException`, `CorruptedFileBehaviour` to `CorruptedDataBehaviour` and `SetCorruptedFileBehaviour` to `SetCorruptedDataBehaviour`. Exception messages name the storage key instead of the file.
+- `Construct`, `Get` and `Delete` take a key; for the file backend it is the file path, as before.
+- When a background write fails, `Dispose()` writes those bytes again, also without auto-save.
 
 ### Removed
+- `SaveOnBackgroundThread(bool)` on the builder. Pass `new FileStorageBackend(writeOnBackgroundThread: false)` to `WithBackend` instead.
 - `SaveJsonCopyForDebug` on the builder and on `BinaryStorage`, with the JSON debug copy next to the storage file. `BinaryStorage.Delete` no longer deletes a `.json` file left by an earlier version.
 - The empty `BinaryPrefsExplorer` editor window and the `Appegy.BinaryStorage.Editor` assembly.
 - The Editor check that threw when a storage was opened or deleted while another storage was open on the same path.
