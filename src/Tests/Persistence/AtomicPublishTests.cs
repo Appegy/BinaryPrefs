@@ -46,7 +46,7 @@ namespace Appegy.Storage
 
             var sections = CreateSections();
             var loaded = new Dictionary<string, Record>();
-            StorageFormat.ReadFile(BackupPath, sections, loaded, KeyLoadFailedBehaviour.ThrowException);
+            ReadStorageFile(BackupPath, sections, loaded, KeyLoadFailedBehaviour.ThrowException);
 
             loaded.Should().ContainKey("value");
             ((Record<int>)loaded["value"]).Value.Should().Be(1);
@@ -66,7 +66,7 @@ namespace Appegy.Storage
 
             var backupSections = CreateSections();
             var backup = new Dictionary<string, Record>();
-            StorageFormat.ReadFile(BackupPath, backupSections, backup, KeyLoadFailedBehaviour.ThrowException);
+            ReadStorageFile(BackupPath, backupSections, backup, KeyLoadFailedBehaviour.ThrowException);
             ((Record<int>)backup["value"]).Value.Should().Be(4);
         }
 

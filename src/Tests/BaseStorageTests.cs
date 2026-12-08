@@ -36,5 +36,11 @@ namespace Appegy.Storage
         {
             new StoragePersistence(filePath, sections, false).Save(data, true);
         }
+
+        internal static void ReadStorageFile(string filePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        {
+            using var stream = new MemoryStream(File.ReadAllBytes(filePath), false);
+            StorageFormat.Read(filePath, stream, sections, data, keyLoadFailedBehaviour);
+        }
     }
 }

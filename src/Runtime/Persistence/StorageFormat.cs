@@ -9,7 +9,6 @@ namespace Appegy.Storage
     internal static class StorageFormat
     {
         private const string UnknownTypeName = "<unknown>";
-        private const int ReadBufferSize = 16 * 1024;
         private const int MinimumRecordSize = 13;
 
         #region Write
@@ -63,18 +62,32 @@ namespace Appegy.Storage
 
         #region Read
 
-        internal static void ReadFile(string storageFilePath, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        internal static bool IsStructurallyValid(byte[] bytes)
         {
-            using var stream = OpenFile(storageFilePath);
-            Read(storageFilePath, stream, sections, data, keyLoadFailedBehaviour);
+            try
+            {
+                using var stream = new MemoryStream(bytes, false);
+                using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+                ReadHeader(string.Empty, Array.Empty<BinarySection>(), reader, out var recordCount);
+                var keys = new HashSet<string>();
+                for (var i = 0; i < recordCount; i++)
+                {
+                    var header = ReadRecordHeader(string.Empty, reader, stream.Length);
+                    if (!keys.Add(header.Key))
+                    {
+                        return false;
+                    }
+                    stream.Position = header.ValuePosition + header.Size;
+                }
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
-        internal static FileStream OpenFile(string storageFilePath)
-        {
-            return new FileStream(storageFilePath, FileMode.Open, FileAccess.Read, FileShare.Read, ReadBufferSize);
-        }
-
-        internal static void Read(string storageFilePath, FileStream stream, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
+        internal static void Read(string storageFilePath, Stream stream, IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour)
         {
             using var reader = new BinaryReader(stream, Encoding.UTF8, true);
 

@@ -19,24 +19,23 @@ namespace Appegy.Storage
         public void Load(Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
         {
             _serializer.Clear(data);
-            try
+            var bytes = _file.Load();
+            if (bytes == null || _serializer.TryDeserialize(_file.Main, bytes, data, keyLoadFailedBehaviour, out var failure))
             {
-                _file.Load((string filePath, out StorageFileCorruptedException failure) => _serializer.TryDeserialize(filePath, data, keyLoadFailedBehaviour, out failure));
+                return;
             }
-            catch (StorageFileCorruptedException exception)
+
+            switch (corruptedFileBehaviour)
             {
-                switch (corruptedFileBehaviour)
-                {
-                    case CorruptedFileBehaviour.ThrowException:
-                        throw;
-                    case CorruptedFileBehaviour.ResetToEmpty:
-                        break;
-                    case CorruptedFileBehaviour.ResetToEmptyWithError:
-                        Debug.LogException(exception);
-                        break;
-                    default:
-                        throw new UnexpectedEnumException(typeof(CorruptedFileBehaviour), corruptedFileBehaviour);
-                }
+                case CorruptedFileBehaviour.ThrowException:
+                    throw failure;
+                case CorruptedFileBehaviour.ResetToEmpty:
+                    break;
+                case CorruptedFileBehaviour.ResetToEmptyWithError:
+                    Debug.LogException(failure);
+                    break;
+                default:
+                    throw new UnexpectedEnumException(typeof(CorruptedFileBehaviour), corruptedFileBehaviour);
             }
         }
 

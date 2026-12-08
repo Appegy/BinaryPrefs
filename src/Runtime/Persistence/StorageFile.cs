@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.IO;
-using System.Runtime.ExceptionServices;
 
 namespace Appegy.Storage
 {
@@ -12,8 +11,6 @@ namespace Appegy.Storage
         private const int NoBuffering = 1;
 
         private static readonly ConcurrentDictionary<string, StorageFile> _files = new();
-
-        internal delegate bool ReadAttempt(string filePath, out StorageFileCorruptedException failure);
 
         public readonly string Main;
         public readonly string Temp;
@@ -75,7 +72,7 @@ namespace Appegy.Storage
             }
         }
 
-        public void Load(ReadAttempt tryRead)
+        public byte[] Load()
         {
             lock (_publishGate)
             {
@@ -83,29 +80,31 @@ namespace Appegy.Storage
                 {
                     if (!File.Exists(Temp) || !File.Exists(Backup))
                     {
-                        return;
+                        return null;
                     }
                     File.Move(Temp, Main);
                 }
 
-                if (tryRead(Main, out var failure))
+                var main = File.ReadAllBytes(Main);
+                if (StorageFormat.IsStructurallyValid(main))
                 {
                     DeleteFileIfExists(Temp);
-                    return;
+                    return main;
                 }
 
                 if (File.Exists(Backup))
                 {
                     File.Replace(Backup, Main, null);
-                    if (tryRead(Main, out _))
+                    var backup = File.ReadAllBytes(Main);
+                    if (StorageFormat.IsStructurallyValid(backup))
                     {
                         DeleteFileIfExists(Temp);
-                        return;
+                        return backup;
                     }
                 }
 
                 DeleteFileIfExists(Main);
-                ExceptionDispatchInfo.Capture(failure).Throw();
+                return main;
             }
         }
 

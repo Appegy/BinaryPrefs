@@ -40,9 +40,9 @@ namespace Appegy.Storage
             return new StorageSnapshot(buffer, length);
         }
 
-        public bool TryDeserialize(string filePath, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageFileCorruptedException failure)
+        public bool TryDeserialize(string filePath, byte[] bytes, Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, out StorageFileCorruptedException failure)
         {
-            using var stream = StorageFormat.OpenFile(filePath);
+            using var stream = new MemoryStream(bytes, false);
             try
             {
                 StorageFormat.Read(filePath, stream, _sections, data, keyLoadFailedBehaviour);

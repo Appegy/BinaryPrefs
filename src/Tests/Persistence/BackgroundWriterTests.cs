@@ -130,7 +130,7 @@ namespace Appegy.Storage
         {
             var sections = new List<BinarySection> { new TypedBinarySection<int>(Int32Serializer.Shared) };
             var data = new Dictionary<string, Record>();
-            StorageFormat.ReadFile(filePath, sections, data, KeyLoadFailedBehaviour.Ignore);
+            ReadStorageFile(filePath, sections, data, KeyLoadFailedBehaviour.Ignore);
             return ((Record<int>)data["value"]).Value;
         }
     }
