@@ -8,7 +8,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenKeyWithCollectionRemoved_ThenCollectionDisposed()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SupportListsOf<int>().Build();
+            using var storage = BinaryStorage.Construct(StoragePath).WithBackend(Backend).AddPrimitiveTypes().SupportListsOf<int>().Build();
             var list = (ReactiveList<int>)storage.GetListOf<int>("nums");
 
             storage.Remove("nums");
@@ -19,7 +19,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenRemoveAll_ThenCollectionsDisposed()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SupportListsOf<int>().Build();
+            using var storage = BinaryStorage.Construct(StoragePath).WithBackend(Backend).AddPrimitiveTypes().SupportListsOf<int>().Build();
             var list = (ReactiveList<int>)storage.GetListOf<int>("nums");
 
             storage.RemoveAll();

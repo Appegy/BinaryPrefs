@@ -9,7 +9,7 @@ namespace Appegy.Storage
         public void WhenKeyAddedToNested_ThenRootHasPrefixedKey()
         {
             // Verify key formation: __prefix->key
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -32,7 +32,7 @@ namespace Appegy.Storage
         public void WhenSameKeyUsedInRootAndNested_ThenTheyAreIndependent()
         {
             // Verify that keys do not overlap
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -50,7 +50,7 @@ namespace Appegy.Storage
         public void WhenCreatingNestedInsideNested_ThenPrefixesStackRecursively()
         {
             // Verify recursion: __p1->__p2->key
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -68,7 +68,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenRemoveAllCalledOnNested_ThenOnlyNestedKeysAreRemoved()
         {
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -89,7 +89,7 @@ namespace Appegy.Storage
         public void WhenRemoveByPredicateCalledOnNested_ThenPredicateReceivesSimpleKeys()
         {
             // Crucial test: predicate should receive "key", not "__prefix->key"
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -109,7 +109,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenUsingNestedList_ThenItIsStoredWithPrefix()
         {
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .Build();
@@ -133,7 +133,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenUsingNestedSet_ThenItIsStoredWithPrefix()
         {
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SupportSetsOf<string>()
                 .Build();
@@ -152,7 +152,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenUsingNestedDictionary_ThenItIsStoredWithPrefix()
         {
-            using var root = BinaryStorage.Construct(StoragePath)
+            using var root = BinaryStorage.Construct(StoragePath).WithBackend(Backend)
                 .AddPrimitiveTypes()
                 .SupportDictionariesOf<string, int>()
                 .Build();

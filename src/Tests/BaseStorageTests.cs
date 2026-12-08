@@ -12,10 +12,13 @@ namespace Appegy.Storage
         protected string TempPath => StoragePath + StorageFile.TempFileExtension;
         protected string BackupPath => StoragePath + StorageFile.BackupFileExtension;
 
+        protected MemoryStorageBackend Backend { get; private set; }
+
         [SetUp, TearDown]
         public void CleanStorageBetweenTests()
         {
             BinaryStorage.Delete(StoragePath);
+            Backend = new MemoryStorageBackend();
         }
 
         protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedFileBehaviour corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError)
