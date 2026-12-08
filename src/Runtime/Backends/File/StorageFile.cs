@@ -49,8 +49,8 @@ namespace Appegy.Storage
                 WaitForPublish();
                 if (_pending != null)
                 {
-                    var pending = _pending.Value.Span;
-                    return pending.IsEmpty ? null : pending.ToArray();
+                    var pending = _pending.Value;
+                    return pending.IsRemoval ? null : pending.Span.ToArray();
                 }
             }
             return LoadFromDisk();
@@ -60,17 +60,22 @@ namespace Appegy.Storage
         {
             if (inBackground)
             {
-                Schedule(data);
+                Schedule(StorageSnapshot.CopyOf(data));
                 return;
             }
             TakePending()?.Release();
             Publish(data);
         }
 
-        public void Delete()
+        public void Delete(bool inBackground)
         {
+            if (inBackground)
+            {
+                Schedule(StorageSnapshot.Removal);
+                return;
+            }
             TakePending()?.Release();
-            Publish(ReadOnlySpan<byte>.Empty);
+            Remove();
         }
 
         public void Flush()
@@ -87,11 +92,10 @@ namespace Appegy.Storage
             }
         }
 
-        #region Pending write
+        #region Pending change
 
-        private void Schedule(ReadOnlySpan<byte> data)
+        private void Schedule(StorageSnapshot snapshot)
         {
-            var snapshot = StorageSnapshot.CopyOf(data);
             StorageSnapshot? replaced;
             lock (_pendingLock)
             {
@@ -132,7 +136,14 @@ namespace Appegy.Storage
             Exception failure = null;
             try
             {
-                Publish(snapshot.Span);
+                if (snapshot.IsRemoval)
+                {
+                    Remove();
+                }
+                else
+                {
+                    Publish(snapshot.Span);
+                }
             }
             catch (Exception exception)
             {
@@ -213,14 +224,6 @@ namespace Appegy.Storage
         {
             lock (_publishGate)
             {
-                if (data.IsEmpty)
-                {
-                    DeleteFileIfExists(_backup);
-                    DeleteFileIfExists(_main);
-                    DeleteFileIfExists(_temp);
-                    return;
-                }
-
                 WriteTemp(data);
                 if (File.Exists(_main))
                 {
@@ -230,6 +233,16 @@ namespace Appegy.Storage
                 {
                     File.Move(_temp, _main);
                 }
+            }
+        }
+
+        private void Remove()
+        {
+            lock (_publishGate)
+            {
+                DeleteFileIfExists(_backup);
+                DeleteFileIfExists(_main);
+                DeleteFileIfExists(_temp);
             }
         }
 

@@ -205,12 +205,8 @@ Any other place - a platform save API, a cloud key-value store - takes a class w
 public sealed class CloudBackend : IStorageBackend
 {
     public byte[] Load(string key) => Cloud.Get(key);                                   // null when nothing is saved
-    public void Save(string key, ReadOnlySpan<byte> data)
-    {
-        if (data.IsEmpty) Cloud.Remove(key);                                            // the storage has no records
-        else Cloud.Set(key, data.ToArray());
-    }
-    public void Delete(string key) => Cloud.Remove(key);
+    public void Save(string key, ReadOnlySpan<byte> data) => Cloud.Set(key, data.ToArray());
+    public void Delete(string key) => Cloud.Remove(key);                                // also when the storage has no records left
     public void Flush(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
 }
 
@@ -220,7 +216,7 @@ using var storage = BinaryStorage.Construct("player")
     .Build();
 ```
 
-The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as `FileStorageBackend` does with its `.bak` file. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default`; for any other backend call its `Delete(key)`.
+The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as `FileStorageBackend` does with its `.bak` file. `Save` and `Delete` may complete later; `Flush` makes both final. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default` before it returns; for any other backend call its `Delete(key)`, then `Flush(key)` when the removal must be final.
 
 ## Change events
 
