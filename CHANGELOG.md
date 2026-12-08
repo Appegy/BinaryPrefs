@@ -14,9 +14,11 @@ Where a storage keeps its bytes is now pluggable: the builder takes an `IStorage
 - `MemoryStorageBackend`, which keeps storages in memory only.
 
 ### Changed
-- `Save()` hands the data to the backend and no longer waits for the disk. `Dispose()` still waits until everything saved is in the file.
+- With the background writer, a storage that becomes empty deletes its files on the calling thread, after any write in progress.
+- `BinaryStorage.Delete` drops writes still queued for the file, so they can no longer bring the file back after the delete.
+- A key that appears twice in a storage file makes the file corrupted even when one of its records fails to load. Before, the other copy was loaded.
 - Renamed `StorageFileCorruptedException` to `StorageCorruptedException`, `CorruptedFileBehaviour` to `CorruptedDataBehaviour` and `SetCorruptedFileBehaviour` to `SetCorruptedDataBehaviour`. Exception messages name the storage key instead of the file.
-- `Construct`, `Get` and `Delete` take a key; for the file backend it is the file path, as before.
+- `Construct`, `Get` and `Delete` take a `key` parameter instead of `filePath`; for the file backend it is the file path, as before.
 - When a background write fails, `Dispose()` writes those bytes again, also without auto-save.
 
 ### Removed

@@ -177,7 +177,7 @@ On load, if the storage file cannot be read, the storage takes the `.bak` file i
 
 Need to apply many changes as a single write? Wrap them in a [change scope](#batch-changes) - auto-save then fires once, when the scope ends.
 
-If you prefer full manual control, skip `EnableAutoSaveOnChange` and save yourself. `Save()` goes through the same background writer as auto-save and returns without waiting for the disk:
+If you prefer full manual control, skip `EnableAutoSaveOnChange` and save yourself. `Save()` blocks until the data has actually reached the disk:
 
 ```csharp
 storage.Save();
@@ -207,7 +207,7 @@ public sealed class CloudBackend : IStorageBackend
     public byte[] Load(string key) => Cloud.Get(key);                                   // null when nothing is saved
     public void Save(string key, ReadOnlySpan<byte> data) => Cloud.Set(key, data.ToArray());
     public void Delete(string key) => Cloud.Remove(key);
-    public void Close(string key) => Cloud.Flush();                                     // the storage is disposed
+    public void Close(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
 }
 
 using var storage = BinaryStorage.Construct("player")
