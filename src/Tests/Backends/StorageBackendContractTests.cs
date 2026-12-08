@@ -156,6 +156,31 @@ namespace Appegy.Storage
         protected override string Key => Path.Combine(Application.temporaryCachePath, "contract.bin");
 
         protected override IStorageBackend CreateBackend() => new FileStorageBackend();
+
+        [Test]
+        public void WhenWorkingDirectoryChanges_ThenRelativeKeyKeepsItsFile()
+        {
+            var backend = new FileStorageBackend();
+            var original = Directory.GetCurrentDirectory();
+            var first = Directory.CreateDirectory(Path.Combine(Application.temporaryCachePath, "cwd-first")).FullName;
+            var second = Directory.CreateDirectory(Path.Combine(Application.temporaryCachePath, "cwd-second")).FullName;
+            try
+            {
+                Directory.SetCurrentDirectory(first);
+                backend.Save("relative.bin", new byte[] { 1, 2, 3 });
+                Directory.SetCurrentDirectory(second);
+                backend.Flush("relative.bin");
+
+                File.Exists(Path.Combine(first, "relative.bin")).Should().BeTrue();
+                backend.Load("relative.bin").Should().Equal(1, 2, 3);
+            }
+            finally
+            {
+                Directory.SetCurrentDirectory(original);
+                Directory.Delete(first, true);
+                Directory.Delete(second, true);
+            }
+        }
     }
 
     public class SynchronousFileStorageBackendContractTests : StorageBackendContractTests
