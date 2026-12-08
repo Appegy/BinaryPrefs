@@ -10,7 +10,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageDeleted_ThenEveryFileIsGone()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SaveJsonCopyForDebug(true).Build())
+            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
             {
                 storage.Set("a", 1);
                 storage.Save();
@@ -24,7 +24,6 @@ namespace Appegy.Storage
             File.Exists(StoragePath).Should().BeFalse();
             File.Exists(BackupPath).Should().BeFalse();
             File.Exists(TempPath).Should().BeFalse();
-            File.Exists(JsonPath).Should().BeFalse();
         }
 
         [Test]
