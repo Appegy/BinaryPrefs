@@ -225,7 +225,7 @@ namespace Appegy.Storage
 
         private void WriteTwoGenerations()
         {
-            using var storage = Open();
+            using var storage = Open(saveOnBackgroundThread: false);
             storage.Set("generation", 1);
             storage.Save();
             storage.Set("generation", 2);
@@ -235,7 +235,7 @@ namespace Appegy.Storage
         private byte[][] WriteGenerations(int count)
         {
             var generations = new byte[count][];
-            using (var storage = Open())
+            using (var storage = Open(saveOnBackgroundThread: false))
             {
                 for (var i = 0; i < count; i++)
                 {

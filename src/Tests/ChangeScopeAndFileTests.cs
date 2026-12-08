@@ -9,7 +9,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenNestedScopes_ThenAutoSaveDeferredUntilOutermostCloses()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().EnableAutoSaveOnChange().SaveOnBackgroundThread(false).Build();
+            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().EnableAutoSaveOnChange().WithBackend(new FileStorageBackend(false)).Build();
             var outer = storage.MultipleChangeScope();
             var inner = storage.MultipleChangeScope();
 
@@ -24,7 +24,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenAllRemovedAndSaved_ThenFileDeleted()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().WithBackend(new FileStorageBackend(false)).Build();
             storage.Set("a", 1);
             storage.Save();
             File.Exists(StoragePath).Should().BeTrue();

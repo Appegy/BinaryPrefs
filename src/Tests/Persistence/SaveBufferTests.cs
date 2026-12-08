@@ -159,8 +159,7 @@ namespace Appegy.Storage
         private static byte[] SerializeIntoBuffer(IReadOnlyList<BinarySection> sections, Dictionary<string, Record> data)
         {
             var snapshot = new StorageSerializer(sections).Serialize(data);
-            var bytes = new byte[snapshot.Length];
-            Array.Copy(snapshot.Buffer, bytes, bytes.Length);
+            var bytes = snapshot.Span.ToArray();
             snapshot.Release();
             return bytes;
         }

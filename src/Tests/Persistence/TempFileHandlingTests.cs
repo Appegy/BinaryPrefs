@@ -32,7 +32,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageEmptied_ThenTempAndBackupAreRemoved()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().WithBackend(new FileStorageBackend(false)).Build();
             storage.Set("a", 1);
             storage.Save();
             storage.Set("b", 2);

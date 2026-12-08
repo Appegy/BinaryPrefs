@@ -330,7 +330,7 @@ namespace Appegy.Storage
             ShouldNotAllocate("StorageSerializer.Serialize", () =>
             {
                 var snapshot = serializer.Serialize(data);
-                _intSink += snapshot.Length;
+                _intSink += snapshot.Span.Length;
                 snapshot.Release();
             });
         }

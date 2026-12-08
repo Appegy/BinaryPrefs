@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using Appegy.Storage.Serializers;
 
@@ -8,46 +7,56 @@ namespace Appegy.Storage
 {
     public partial class BinaryStorage
     {
-        /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings. </summary>
-        /// <param name="filePath">The file path for the storage.</param>
+        /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings, kept by <see cref="FileStorageBackend.Default"/>. </summary>
+        /// <param name="key">The key of the storage: the file path for the file backend.</param>
         /// <returns>A configured <see cref="BinaryStorage"/> instance.</returns>
-        public static BinaryStorage Get(string filePath)
+        public static BinaryStorage Get(string key)
         {
-            return Construct(filePath)
+            return Construct(key)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build();
         }
 
         /// <summary> Begins the construction of a new <see cref="BinaryStorage"/> instance. </summary>
-        /// <param name="filePath">The file path for the storage.</param>
+        /// <param name="key">The key of the storage: the file path for the file backend.</param>
         /// <returns>A <see cref="Builder"/> for configuring the <see cref="BinaryStorage"/> instance.</returns>
-        public static Builder Construct(string filePath)
+        public static Builder Construct(string key)
         {
-            return new Builder(filePath);
+            return new Builder(key);
         }
 
-        /// <summary> Deletes every file of the storage at the specified path: the storage file, its <c>.bak</c> and <c>.tmp</c> files. </summary>
-        /// <param name="filePath">The file path for the storage.</param>
-        public static void Delete(string filePath)
+        /// <summary> Deletes the storage kept by <see cref="FileStorageBackend.Default"/> under the key: the storage file and its <c>.bak</c> and <c>.tmp</c> files. Call <see cref="IStorageBackend.Delete"/> for any other backend. </summary>
+        /// <param name="key">The file path of the storage.</param>
+        public static void Delete(string key)
         {
-            StorageFile.Of(filePath).Remove();
+            FileStorageBackend.Default.Delete(key);
         }
 
         /// <summary> Provides a fluent interface for configuring and building a <see cref="BinaryStorage"/> instance. </summary>
         public class Builder
         {
-            private readonly string _filePath;
+            private readonly string _key;
             private readonly List<BinarySection> _serializers = new();
+            private IStorageBackend _backend = FileStorageBackend.Default;
             private bool _autoSave;
-            private bool _saveOnBackgroundThread = true;
             private MissingKeyBehavior _missingKeyBehavior = MissingKeyBehavior.InitializeWithDefaultValue;
             private TypeMismatchBehaviour _typeMismatchBehaviour = TypeMismatchBehaviour.ThrowException;
             private CorruptedFileBehaviour _corruptedFileBehaviour = CorruptedFileBehaviour.ResetToEmptyWithError;
 
-            internal Builder(string filePath)
+            internal Builder(string key)
             {
-                _filePath = filePath;
+                _key = key;
+            }
+
+            /// <summary> Sets where the bytes of the storage are kept. Without it the storage uses <see cref="FileStorageBackend.Default"/>. </summary>
+            /// <param name="backend">The backend that keeps the storage under its key.</param>
+            /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
+            /// <exception cref="ArgumentNullException">Thrown if <paramref name="backend"/> is null.</exception>
+            public Builder WithBackend(IStorageBackend backend)
+            {
+                _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+                return this;
             }
 
             /// <summary> Enables automatic saving of changes to the storage. </summary>
@@ -55,20 +64,6 @@ namespace Appegy.Storage
             public Builder EnableAutoSaveOnChange()
             {
                 _autoSave = true;
-                return this;
-            }
-
-            /// <summary> Controls whether saving happens on a background thread. </summary>
-            /// <remarks>
-            /// Enabled by default. Changes are serialized on the calling thread and the file is written on a shared background thread,
-            /// so a change no longer blocks the caller until the data is on disk. <see cref="Save"/> stays blocking in both modes.
-            /// Disable it to get the previous behaviour, where every change writes the file before returning.
-            /// </remarks>
-            /// <param name="enabled">Whether the storage file should be written on a background thread.</param>
-            /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
-            public Builder SaveOnBackgroundThread(bool enabled = true)
-            {
-                _saveOnBackgroundThread = enabled;
                 return this;
             }
 
@@ -89,8 +84,8 @@ namespace Appegy.Storage
                 return this;
             }
 
-            /// <summary> Specifies the behavior when neither the storage file nor its backup can be read on load. </summary>
-            /// <remarks> In every mode the unreadable files are removed, so the next load starts clean. An error while the file is opened is not a corrupted file: it always reaches the caller and leaves the files untouched. </remarks>
+            /// <summary> Specifies the behavior when the bytes the backend returns cannot be read on load. </summary>
+            /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file and removes the files it cannot read, so the next load starts clean. An error the backend throws while loading is not corrupted data: it always reaches the caller. </remarks>
             /// <param name="behavior">The corrupted file behavior.</param>
             /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
             public Builder SetCorruptedFileBehaviour(CorruptedFileBehaviour behavior)
@@ -138,13 +133,13 @@ namespace Appegy.Storage
                 var otherSerializer = _serializers.FirstOrDefault(c => c is TypedBinarySection<T>)?.Serializer;
                 if (otherSerializer != null)
                 {
-                    throw new DuplicateTypeSerializerException(typeSerializer, otherSerializer, _filePath);
+                    throw new DuplicateTypeSerializerException(typeSerializer, otherSerializer, _key);
                 }
 
                 otherSerializer = _serializers.FirstOrDefault(c => c.Serializer.TypeName == typeSerializer.TypeName)?.Serializer;
                 if (otherSerializer != null)
                 {
-                    throw new DuplicateTypeSerializerNameException(typeSerializer, otherSerializer, _filePath);
+                    throw new DuplicateTypeSerializerNameException(typeSerializer, otherSerializer, _key);
                 }
 
                 _serializers.Add(new TypedBinarySection<T>(typeSerializer));
@@ -241,16 +236,16 @@ namespace Appegy.Storage
             /// <summary> Builds and returns the configured <see cref="BinaryStorage"/> instance. </summary>
             /// <returns>The configured <see cref="BinaryStorage"/> instance.</returns>
             /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-            /// <exception cref="IOException"> An I/O error occurred </exception>
-            /// <exception cref="StorageFileCorruptedException"> Neither the storage file nor its backup can be read and the corrupted file behavior is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
+            /// <exception cref="System.Exception"> The backend failed to load the storage. </exception>
+            /// <exception cref="StorageFileCorruptedException"> The bytes from the backend cannot be read and the corrupted file behavior is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
             /// <exception cref="KeyLoadFailedException"> A key failed to load and <paramref name="keyLoadFailedBehaviour"/> is <see cref="KeyLoadFailedBehaviour.ThrowException"/>. </exception>
             public BinaryStorage Build(KeyLoadFailedBehaviour keyLoadFailedBehaviour = KeyLoadFailedBehaviour.IgnoreWithWarning)
             {
-                var storage = new BinaryStorage(_filePath, _serializers, _saveOnBackgroundThread);
+                var storage = new BinaryStorage(_key, _serializers, _backend);
                 storage.AutoSave = _autoSave;
                 storage.MissingKeyBehavior = _missingKeyBehavior;
                 storage.TypeMismatchBehaviour = _typeMismatchBehaviour;
-                storage.LoadDataFromDisk(keyLoadFailedBehaviour, _corruptedFileBehaviour);
+                storage.LoadData(keyLoadFailedBehaviour, _corruptedFileBehaviour);
                 return storage;
             }
         }

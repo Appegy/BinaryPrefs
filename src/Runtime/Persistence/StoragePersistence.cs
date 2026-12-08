@@ -5,22 +5,22 @@ namespace Appegy.Storage
 {
     internal sealed class StoragePersistence
     {
-        private readonly StorageFile _file;
+        private readonly string _key;
+        private readonly IStorageBackend _backend;
         private readonly StorageSerializer _serializer;
-        private readonly IStorageWriter _writer;
 
-        public StoragePersistence(string filePath, IReadOnlyList<BinarySection> sections, bool saveOnBackgroundThread)
+        public StoragePersistence(string key, IStorageBackend backend, IReadOnlyList<BinarySection> sections)
         {
-            _file = StorageFile.Of(filePath);
+            _key = key;
+            _backend = backend;
             _serializer = new StorageSerializer(sections);
-            _writer = saveOnBackgroundThread ? new BackgroundStorageWriter(_file) : new ImmediateStorageWriter(_file);
         }
 
         public void Load(Dictionary<string, Record> data, KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
         {
             _serializer.Clear(data);
-            var bytes = _file.Load();
-            if (bytes == null || _serializer.TryDeserialize(_file.Main, bytes, data, keyLoadFailedBehaviour, out var failure))
+            var bytes = _backend.Load(_key);
+            if (bytes == null || _serializer.TryDeserialize(_key, bytes, data, keyLoadFailedBehaviour, out var failure))
             {
                 return;
             }
@@ -39,14 +39,27 @@ namespace Appegy.Storage
             }
         }
 
-        public void Save(Dictionary<string, Record> data, bool waitForDisk)
+        public void Save(Dictionary<string, Record> data)
         {
-            _writer.Write(_serializer.Serialize(data), waitForDisk);
+            var snapshot = _serializer.Serialize(data);
+            if (snapshot.IsEmpty)
+            {
+                _backend.Delete(_key);
+                return;
+            }
+            try
+            {
+                _backend.Save(_key, snapshot.Span);
+            }
+            finally
+            {
+                snapshot.Release();
+            }
         }
 
-        public bool Flush()
+        public void Close()
         {
-            return _writer.Flush();
+            _backend.Close(_key);
         }
     }
 }

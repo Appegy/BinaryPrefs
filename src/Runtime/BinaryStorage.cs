@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Runtime.CompilerServices;
 using JetBrains.Annotations;
 using UnityEngine.Pool;
@@ -10,7 +9,7 @@ namespace Appegy.Storage
     /// <summary> Manages a binary storage system for saving, retrieving, and managing records of various types. </summary>
     public partial class BinaryStorage : IDisposable, IBinaryStorage
     {
-        private readonly string _storageFilePath;
+        private readonly string _key;
         private readonly StoragePersistence _persistence;
         private readonly IReadOnlyList<BinarySection> _supportedTypes;
         private readonly Dictionary<Type, int> _sectionIndexByType;
@@ -33,12 +32,12 @@ namespace Appegy.Storage
         public bool IsDisposed { get; private set; }
 
         /// <summary> Initializes a new instance of the <see cref="BinaryStorage"/> class. </summary>
-        /// <param name="storageFilePath">The file path for storing data.</param>
+        /// <param name="key">The key the backend keeps the storage under.</param>
         /// <param name="supportedTypes">The list of supported types for storage.</param>
-        /// <param name="saveOnBackgroundThread">Whether the storage file is written on a background thread.</param>
-        internal BinaryStorage(string storageFilePath, IReadOnlyList<BinarySection> supportedTypes, bool saveOnBackgroundThread)
+        /// <param name="backend">Where the bytes of the storage are kept.</param>
+        internal BinaryStorage(string key, IReadOnlyList<BinarySection> supportedTypes, IStorageBackend backend)
         {
-            _storageFilePath = storageFilePath;
+            _key = key;
             _supportedTypes = supportedTypes;
             _sectionIndexByType = new Dictionary<Type, int>(supportedTypes.Count);
             for (var i = 0; i < supportedTypes.Count; i++)
@@ -46,7 +45,7 @@ namespace Appegy.Storage
                 _sectionIndexByType[supportedTypes[i].Type] = i;
             }
             _decreaseCounter = DecreaseCounter;
-            _persistence = new StoragePersistence(storageFilePath, supportedTypes, saveOnBackgroundThread);
+            _persistence = new StoragePersistence(key, backend, supportedTypes);
         }
 
         #region Events
@@ -295,11 +294,11 @@ namespace Appegy.Storage
             return count;
         }
 
-        /// <summary> Saves the current data to disk and waits until it is there. </summary>
+        /// <summary> Hands the current data to the backend. When it reaches its final place is up to the backend; <see cref="Dispose"/> waits for it. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         public virtual void Save()
         {
-            SaveDataOnDisk(true);
+            SaveData();
         }
 
         /// <summary> Begins a scope for making multiple changes. </summary>
@@ -620,7 +619,7 @@ namespace Appegy.Storage
                 _hasUnsavedChanges = true;
                 return;
             }
-            SaveDataOnDisk(false);
+            SaveData();
         }
 
         /// <summary> Throws an exception if the storage has been disposed. </summary>
@@ -629,7 +628,7 @@ namespace Appegy.Storage
         {
             if (IsDisposed)
             {
-                throw new ObjectDisposedException($"{nameof(BinaryStorage)}: {_storageFilePath}", $"Cannot '{action}' on a disposed storage.");
+                throw new ObjectDisposedException($"{nameof(BinaryStorage)}: {_key}", $"Cannot '{action}' on a disposed storage.");
             }
         }
 
@@ -648,7 +647,7 @@ namespace Appegy.Storage
 
         #region Dispose
 
-        /// <summary> Writes any unsaved data to disk, disposes the stored collections and releases the storage. </summary>
+        /// <summary> Saves unsaved data when auto-save is on, waits until the backend holds everything saved, disposes the stored collections and releases the storage. </summary>
         public virtual void Dispose()
         {
             if (IsDisposed)
@@ -656,14 +655,11 @@ namespace Appegy.Storage
                 return;
             }
 
-            if (AutoSave && (_hasUnsavedChanges || !_persistence.Flush()))
+            if (AutoSave && _hasUnsavedChanges)
             {
-                SaveDataOnDisk(true);
+                SaveData();
             }
-            else if (!AutoSave)
-            {
-                _persistence.Flush();
-            }
+            _persistence.Close();
 
             foreach (var record in _data.Values)
             {
@@ -685,14 +681,13 @@ namespace Appegy.Storage
 
         #endregion
 
-        #region File System IO
+        #region Persistence
 
-        /// <summary> Loads the data from disk into memory. </summary>
+        /// <summary> Loads the data from the backend into memory. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-        /// <exception cref="IOException"> An I/O error occurred </exception>
-        /// <exception cref="StorageFileCorruptedException"> Neither the file nor its backup can be read and <paramref name="corruptedFileBehaviour"/> is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
+        /// <exception cref="StorageFileCorruptedException"> The bytes from the backend cannot be read and <paramref name="corruptedFileBehaviour"/> is <see cref="CorruptedFileBehaviour.ThrowException"/>. </exception>
         /// <exception cref="KeyLoadFailedException"> A key failed to load and <paramref name="keyLoadFailedBehaviour"/> is <see cref="KeyLoadFailedBehaviour.ThrowException"/>. </exception>
-        private void LoadDataFromDisk(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
+        private void LoadData(KeyLoadFailedBehaviour keyLoadFailedBehaviour, CorruptedFileBehaviour corruptedFileBehaviour)
         {
             ThrowIfDisposed();
             _persistence.Load(_data, keyLoadFailedBehaviour, corruptedFileBehaviour);
@@ -702,16 +697,14 @@ namespace Appegy.Storage
             }
         }
 
-        /// <summary> Saves the data from memory to disk. </summary>
-        /// <param name="waitForDisk">Whether to block until the data has actually reached the disk.</param>
+        /// <summary> Hands the data from memory to the backend. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
-        /// <exception cref="IOException"> An I/O error occurred </exception>
-        private void SaveDataOnDisk(bool waitForDisk)
+        private void SaveData()
         {
             ThrowIfDisposed();
             try
             {
-                _persistence.Save(_data, waitForDisk);
+                _persistence.Save(_data);
             }
             catch
             {

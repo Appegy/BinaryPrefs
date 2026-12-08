@@ -5,11 +5,11 @@ using Debug = UnityEngine.Debug;
 
 namespace Appegy.Storage
 {
-    internal sealed class BackgroundStorageWriter : IStorageWriter
+    internal sealed class BackgroundFileWriter
     {
         private const string ThreadName = "BinaryPrefs.Writer";
 
-        private static readonly BlockingCollection<BackgroundStorageWriter> _scheduled = new();
+        private static readonly BlockingCollection<BackgroundFileWriter> _scheduled = new();
         private static readonly object _threadLock = new();
         private static Thread _thread;
 
@@ -19,37 +19,15 @@ namespace Appegy.Storage
         private StorageSnapshot? _pending;
         private bool _isScheduled;
         private bool _isPublishing;
-        private bool _lastWriteFailed;
 
-        public BackgroundStorageWriter(StorageFile file)
+        public BackgroundFileWriter(StorageFile file)
         {
             _file = file;
         }
 
-        public void Write(StorageSnapshot snapshot, bool waitForDisk)
+        public void Schedule(ReadOnlySpan<byte> data)
         {
-            if (!waitForDisk)
-            {
-                Schedule(snapshot);
-                return;
-            }
-            TakePending(out _)?.Release();
-            _file.Publish(snapshot);
-        }
-
-        public bool Flush()
-        {
-            var pending = TakePending(out var lastWriteFailed);
-            if (pending == null)
-            {
-                return !lastWriteFailed;
-            }
-            _file.Publish(pending.Value);
-            return true;
-        }
-
-        private void Schedule(StorageSnapshot snapshot)
-        {
+            var snapshot = StorageSnapshot.CopyOf(data);
             StorageSnapshot? replaced;
             lock (_lock)
             {
@@ -65,7 +43,34 @@ namespace Appegy.Storage
             replaced?.Release();
         }
 
-        private StorageSnapshot? TakePending(out bool lastWriteFailed)
+        public void Cancel()
+        {
+            TakePending()?.Release();
+        }
+
+        public void Complete()
+        {
+            var pending = TakePending();
+            if (pending == null)
+            {
+                return;
+            }
+            try
+            {
+                _file.Publish(pending.Value.Span);
+            }
+            catch
+            {
+                lock (_lock)
+                {
+                    KeepForRetry(pending.Value);
+                }
+                throw;
+            }
+            pending.Value.Release();
+        }
+
+        private StorageSnapshot? TakePending()
         {
             lock (_lock)
             {
@@ -73,11 +78,21 @@ namespace Appegy.Storage
                 {
                     Monitor.Wait(_lock);
                 }
-                lastWriteFailed = _lastWriteFailed;
-                _lastWriteFailed = false;
                 var pending = _pending;
                 _pending = null;
                 return pending;
+            }
+        }
+
+        private void KeepForRetry(StorageSnapshot snapshot)
+        {
+            if (_pending == null)
+            {
+                _pending = snapshot;
+            }
+            else
+            {
+                snapshot.Release();
             }
         }
 
@@ -99,7 +114,7 @@ namespace Appegy.Storage
             var failed = false;
             try
             {
-                _file.Publish(snapshot);
+                _file.Publish(snapshot.Span);
             }
             catch (Exception exception)
             {
@@ -110,7 +125,14 @@ namespace Appegy.Storage
             {
                 lock (_lock)
                 {
-                    _lastWriteFailed = failed;
+                    if (failed)
+                    {
+                        KeepForRetry(snapshot);
+                    }
+                    else
+                    {
+                        snapshot.Release();
+                    }
                     _isPublishing = false;
                     Monitor.PulseAll(_lock);
                 }

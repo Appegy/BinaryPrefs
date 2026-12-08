@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Concurrent;
 using System.IO;
 
@@ -23,44 +24,29 @@ namespace Appegy.Storage
             Main = mainFilePath;
             Temp = mainFilePath + TempFileExtension;
             Backup = mainFilePath + BackupFileExtension;
+            Writer = new BackgroundFileWriter(this);
         }
+
+        public BackgroundFileWriter Writer { get; }
 
         public static StorageFile Of(string filePath)
         {
-            return _files.GetOrAdd(Normalize(filePath), path => new StorageFile(path));
+            return _files.GetOrAdd(Path.GetFullPath(filePath).TrimEnd(Path.DirectorySeparatorChar), path => new StorageFile(path));
         }
 
-        public static string Normalize(string filePath)
+        public void Publish(ReadOnlySpan<byte> data)
         {
-            return Path.GetFullPath(filePath).TrimEnd(Path.DirectorySeparatorChar);
-        }
-
-        public void Publish(StorageSnapshot snapshot)
-        {
-            try
+            lock (_publishGate)
             {
-                lock (_publishGate)
+                WriteTemp(data);
+                if (File.Exists(Main))
                 {
-                    if (snapshot.IsEmpty)
-                    {
-                        RemoveFiles();
-                        return;
-                    }
-
-                    WriteTemp(snapshot);
-                    if (File.Exists(Main))
-                    {
-                        File.Replace(Temp, Main, Backup);
-                    }
-                    else
-                    {
-                        File.Move(Temp, Main);
-                    }
+                    File.Replace(Temp, Main, Backup);
                 }
-            }
-            finally
-            {
-                snapshot.Release();
+                else
+                {
+                    File.Move(Temp, Main);
+                }
             }
         }
 
@@ -108,11 +94,11 @@ namespace Appegy.Storage
             }
         }
 
-        private void WriteTemp(StorageSnapshot snapshot)
+        private void WriteTemp(ReadOnlySpan<byte> data)
         {
             EnsureDirectoryExists();
             using var stream = new FileStream(Temp, FileMode.Create, FileAccess.Write, FileShare.None, NoBuffering);
-            stream.Write(snapshot.Buffer, 0, snapshot.Length);
+            stream.Write(data);
             stream.Flush(true);
         }
 
