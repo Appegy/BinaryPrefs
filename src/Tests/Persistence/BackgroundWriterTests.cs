@@ -9,15 +9,15 @@ namespace Appegy.Storage
     public class BackgroundWriterTests : BaseStorageTests
     {
         [Test]
-        public void WhenSavedAndDisposed_ThenDataIsOnDisk()
+        public void WhenSaveCalled_ThenDataIsOnDiskWhenItReturns()
         {
             using (var storage = Open())
             {
                 storage.Set("value", 42);
                 storage.Save();
-            }
 
-            ReadValueFromDisk().Should().Be(42);
+                ReadValueFromDisk().Should().Be(42);
+            }
         }
 
         [Test]
@@ -66,15 +66,12 @@ namespace Appegy.Storage
             using (var storage = Open(autoSave: true))
             {
                 storage.Set("value", 1);
-            }
-            using (var storage = Open(autoSave: true))
-            {
+                storage.Save();
                 storage.Set("other", 2);
-            }
-            File.Exists(BackupPath).Should().BeTrue();
+                storage.Save();
 
-            using (var storage = Open(autoSave: true))
-            {
+                File.Exists(BackupPath).Should().BeTrue();
+
                 storage.RemoveAll();
                 storage.Save();
             }
@@ -101,9 +98,6 @@ namespace Appegy.Storage
             {
                 storage.Set("value", 1);
                 storage.Save();
-            }
-            using (var storage = Open())
-            {
                 storage.Set("value", 2);
                 storage.Save();
             }

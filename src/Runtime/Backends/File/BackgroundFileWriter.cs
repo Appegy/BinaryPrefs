@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Runtime.ExceptionServices;
 using System.Threading;
 using Debug = UnityEngine.Debug;
 
@@ -50,27 +51,19 @@ namespace Appegy.Storage
 
         public void Complete()
         {
-            var pending = TakePending();
+            var pending = TakePending(true);
             if (pending == null)
             {
                 return;
             }
-            try
+            var failure = Publish(pending.Value);
+            if (failure != null)
             {
-                _file.Publish(pending.Value.Span);
+                ExceptionDispatchInfo.Capture(failure).Throw();
             }
-            catch
-            {
-                lock (_lock)
-                {
-                    KeepForRetry(pending.Value);
-                }
-                throw;
-            }
-            pending.Value.Release();
         }
 
-        private StorageSnapshot? TakePending()
+        private StorageSnapshot? TakePending(bool publish = false)
         {
             lock (_lock)
             {
@@ -80,8 +73,36 @@ namespace Appegy.Storage
                 }
                 var pending = _pending;
                 _pending = null;
+                _isPublishing = publish && pending != null;
                 return pending;
             }
+        }
+
+        private Exception Publish(StorageSnapshot snapshot)
+        {
+            Exception failure = null;
+            try
+            {
+                _file.Publish(snapshot.Span);
+            }
+            catch (Exception exception)
+            {
+                failure = exception;
+            }
+            lock (_lock)
+            {
+                if (failure != null)
+                {
+                    KeepForRetry(snapshot);
+                }
+                else
+                {
+                    snapshot.Release();
+                }
+                _isPublishing = false;
+                Monitor.PulseAll(_lock);
+            }
+            return failure;
         }
 
         private void KeepForRetry(StorageSnapshot snapshot)
@@ -111,31 +132,10 @@ namespace Appegy.Storage
                 _isPublishing = true;
             }
 
-            var failed = false;
-            try
+            var failure = Publish(snapshot);
+            if (failure != null)
             {
-                _file.Publish(snapshot.Span);
-            }
-            catch (Exception exception)
-            {
-                failed = true;
-                Debug.LogError($"Failed to save storage '{_file.Main}'. Reason: {exception.Message}");
-            }
-            finally
-            {
-                lock (_lock)
-                {
-                    if (failed)
-                    {
-                        KeepForRetry(snapshot);
-                    }
-                    else
-                    {
-                        snapshot.Release();
-                    }
-                    _isPublishing = false;
-                    Monitor.PulseAll(_lock);
-                }
+                Debug.LogError($"Failed to save storage '{_file.Main}'. Reason: {failure.Message}");
             }
         }
 

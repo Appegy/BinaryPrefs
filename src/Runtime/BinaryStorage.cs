@@ -294,11 +294,12 @@ namespace Appegy.Storage
             return count;
         }
 
-        /// <summary> Hands the current data to the backend. When it reaches its final place is up to the backend; <see cref="Dispose"/> waits for it. </summary>
+        /// <summary> Saves the current data and waits until the backend holds it in its final place. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         public virtual void Save()
         {
             SaveData();
+            _persistence.Close();
         }
 
         /// <summary> Begins a scope for making multiple changes. </summary>
