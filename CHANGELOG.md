@@ -8,12 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `Construct(key, backend)` and `Get(key, backend)`.
-- `Delete()` on a storage: deletes it through its backend and releases it.
+- Static `BinaryStorage.Construct(key, backend)` and `BinaryStorage.Get(key, backend)`.
+- Instance `BinaryStorage.Delete()`: deletes the storage through its backend and releases it.
 
 ### Changed
-- `Construct(key)` and `Get(key)` are obsolete with an error: pass the backend. `FileStorageBackend.Default` keeps the files they kept.
-- `BinaryStorage.Delete(key)` is obsolete with an error: call `Delete()` on the storage, or `Delete(key)` and `Flush(key)` on its backend.
+- Static `BinaryStorage.Construct(key)` and `BinaryStorage.Get(key)` are obsolete with an error: pass the backend. `FileStorageBackend.Default` keeps the files they kept.
+- Static `BinaryStorage.Delete(key)` is obsolete with an error: call instance `BinaryStorage.Delete()`, or `IStorageBackend.Delete(key)` and then `IStorageBackend.Flush(key)`.
 
 ### Fixed
 - Loading a storage whose file and `.bak` could not be read deleted both.
