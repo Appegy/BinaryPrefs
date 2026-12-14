@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-14
+A storage takes its backend explicitly and deletes itself through it. Save files keep their format.
+
 ### Added
 - Static `BinaryStorage.Construct(key, backend)` and `BinaryStorage.Get(key, backend)`.
 - Instance `BinaryStorage.Delete()`: deletes the storage through its backend and releases it.
