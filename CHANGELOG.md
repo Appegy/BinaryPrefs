@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Static `BinaryStorage.Construct(key, backend)` and `BinaryStorage.Get(key, backend)`.
+- Instance `BinaryStorage.Delete()`: deletes the storage through its backend and releases it.
+
+### Changed
+- Static `BinaryStorage.Construct(key)` and `BinaryStorage.Get(key)` are obsolete with an error: pass the backend. `FileStorageBackend.Default` keeps the files they kept.
+- Static `BinaryStorage.Delete(key)` is obsolete with an error: call instance `BinaryStorage.Delete()`, or `IStorageBackend.Delete(key)` and then `IStorageBackend.Flush(key)`.
+
+### Fixed
+- Loading a storage whose file and `.bak` could not be read deleted both.
+
 ## [1.3.0] - 2026-12-09
 Storages keep their bytes in a pluggable `IStorageBackend`. Save files keep their format.
 

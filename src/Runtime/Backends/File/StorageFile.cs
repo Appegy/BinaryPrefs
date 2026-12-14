@@ -268,8 +268,7 @@ namespace Appegy.Storage
 
                 if (File.Exists(_backup))
                 {
-                    File.Replace(_backup, _main, null);
-                    var backup = File.ReadAllBytes(_main);
+                    var backup = File.ReadAllBytes(_backup);
                     if (StorageFormat.IsStructurallyValid(backup))
                     {
                         DeleteFileIfExists(_temp);
@@ -277,7 +276,6 @@ namespace Appegy.Storage
                     }
                 }
 
-                DeleteFileIfExists(_main);
                 return main;
             }
         }

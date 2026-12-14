@@ -12,8 +12,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .AddTypeSerializer(BooleanSerializer.Shared)
                        .AddTypeSerializer(Int64Serializer.Shared)
@@ -31,8 +30,7 @@ namespace Appegy.Storage
             // Act
             // Assert
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .AddTypeSerializer(BooleanSerializer.Shared)
                        .AddTypeSerializer(Int64Serializer.Shared)
@@ -53,8 +51,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .AddTypeSerializer(BooleanSerializer.Shared)
                        .AddTypeSerializer(Int64Serializer.Shared)
@@ -72,8 +69,7 @@ namespace Appegy.Storage
             // Act
             // Assert
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .AddTypeSerializer(BooleanSerializer.Shared)
                        .AddTypeSerializer(Int64Serializer.Shared)
                        .Build())
@@ -90,8 +86,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .AddTypeSerializer(StringSerializer.Shared)
                        .AddTypeSerializer(BooleanSerializer.Shared)
                        .AddTypeSerializer(Int64Serializer.Shared)
@@ -108,8 +103,7 @@ namespace Appegy.Storage
 
             // Assert
             FluentActions.Invoking(() => BinaryStorage
-                    .Construct(StoragePath)
-                    .WithBackend(Backend)
+                    .Construct(StoragePath, Backend)
                     .AddTypeSerializer(BooleanSerializer.Shared)
                     .AddTypeSerializer(Int64Serializer.Shared)
                     .Build(KeyLoadFailedBehaviour.ThrowException)
@@ -122,8 +116,7 @@ namespace Appegy.Storage
         {
             // Arrange
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .EnableAutoSaveOnChange()
                        .SupportEnum<ScreenOrientation>()
                        .SupportEnum<UnityEngine.ScreenOrientation>(true)
@@ -140,8 +133,7 @@ namespace Appegy.Storage
             // Act
             // Assert
             using (var storage = BinaryStorage
-                       .Construct(StoragePath)
-                       .WithBackend(Backend)
+                       .Construct(StoragePath, Backend)
                        .SupportEnum<ScreenOrientation>()
                        .SupportEnum<UnityEngine.ScreenOrientation>(true)
                        .Build())

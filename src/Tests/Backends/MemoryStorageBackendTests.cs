@@ -10,8 +10,7 @@ namespace Appegy.Storage
         public void WhenStorageReopenedOnSameBackend_ThenDataSurvives()
         {
             var backend = new MemoryStorageBackend();
-            using (var storage = BinaryStorage.Construct("player")
-                .WithBackend(backend)
+            using (var storage = BinaryStorage.Construct("player", backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build())
@@ -19,8 +18,7 @@ namespace Appegy.Storage
                 storage.Set("score", 7);
             }
 
-            using var reopened = BinaryStorage.Construct("player")
-                .WithBackend(backend)
+            using var reopened = BinaryStorage.Construct("player", backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -30,8 +28,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageOpenedOnAnotherBackend_ThenItIsEmpty()
         {
-            using (var storage = BinaryStorage.Construct("player")
-                .WithBackend(new MemoryStorageBackend())
+            using (var storage = BinaryStorage.Construct("player", new MemoryStorageBackend())
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build())
@@ -39,8 +36,7 @@ namespace Appegy.Storage
                 storage.Set("score", 7);
             }
 
-            using var other = BinaryStorage.Construct("player")
-                .WithBackend(new MemoryStorageBackend())
+            using var other = BinaryStorage.Construct("player", new MemoryStorageBackend())
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -61,7 +57,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenNullBackendGiven_ThenBuilderThrows()
         {
-            FluentActions.Invoking(() => BinaryStorage.Construct("player").WithBackend(null)).Should().Throw<ArgumentNullException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct("player", null)).Should().Throw<ArgumentNullException>();
         }
     }
 }

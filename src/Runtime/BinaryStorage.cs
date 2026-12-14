@@ -305,6 +305,23 @@ namespace Appegy.Storage
             _backend.Flush(_key);
         }
 
+        /// <summary> Deletes everything the backend keeps for the storage, waits until the deletion is final and releases the storage, dropping its unsaved changes. When the backend throws, the storage is still released and the exception reaches the caller. </summary>
+        /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
+        public virtual void Delete()
+        {
+            ThrowIfDisposed();
+            try
+            {
+                _backend.Delete(_key);
+                _backend.Flush(_key);
+            }
+            finally
+            {
+                _hasUnsavedChanges = false;
+                Dispose();
+            }
+        }
+
         /// <summary> Begins a scope for making multiple changes. </summary>
         /// <returns>An IDisposable to end the scope.</returns>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>

@@ -42,7 +42,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenTwoDictionaryValueTypesShareShortName_ThenBothRegisterAndRoundTrip()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath)
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default)
                        .AddPrimitiveTypes()
                        .AddTypeSerializer(new ThingASerializer())
                        .AddTypeSerializer(new ThingBSerializer())
@@ -55,7 +55,7 @@ namespace Appegy.Storage
                 storage.Save();
             }
 
-            using var reopened = BinaryStorage.Construct(StoragePath)
+            using var reopened = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default)
                 .AddPrimitiveTypes()
                 .AddTypeSerializer(new ThingASerializer())
                 .AddTypeSerializer(new ThingBSerializer())
@@ -70,7 +70,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenDictionarySectionHasLegacyShortName_ThenLoadsViaFallback()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath)
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default)
                        .AddPrimitiveTypes()
                        .SupportDictionariesOf<string, int>()
                        .Build())
@@ -81,7 +81,7 @@ namespace Appegy.Storage
 
             RewriteSectionName(StoragePath, name => name.Contains("ReactiveDictionary"), "ReactiveDictionary`2<String:Int32>");
 
-            using var reopened = BinaryStorage.Construct(StoragePath)
+            using var reopened = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default)
                 .AddPrimitiveTypes()
                 .SupportDictionariesOf<string, int>()
                 .Build();

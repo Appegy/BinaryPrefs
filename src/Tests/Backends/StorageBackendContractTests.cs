@@ -100,8 +100,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageEmptied_ThenBackendKeepsNoData()
         {
-            using (var storage = BinaryStorage.Construct(Key)
-                .WithBackend(_backend)
+            using (var storage = BinaryStorage.Construct(Key, _backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build())
@@ -123,8 +122,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageReopened_ThenItsValuesAreRestored()
         {
-            using (var storage = BinaryStorage.Construct(Key)
-                .WithBackend(_backend)
+            using (var storage = BinaryStorage.Construct(Key, _backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build())
@@ -133,8 +131,7 @@ namespace Appegy.Storage
                 storage.Set("string", "value");
             }
 
-            using var reopened = BinaryStorage.Construct(Key)
-                .WithBackend(_backend)
+            using var reopened = BinaryStorage.Construct(Key, _backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -148,8 +145,7 @@ namespace Appegy.Storage
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Flush(Key);
 
-            using var storage = BinaryStorage.Construct(Key)
-                .WithBackend(_backend)
+            using var storage = BinaryStorage.Construct(Key, _backend)
                 .AddPrimitiveTypes()
                 .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmpty)
                 .Build();
@@ -158,13 +154,52 @@ namespace Appegy.Storage
         }
 
         [Test]
+        public void WhenBytesAreUnreadable_ThenLoadKeepsThem()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Flush(Key);
+
+            _backend.Load(Key);
+
+            _backend.Load(Key).Should().Equal(1, 2, 3);
+        }
+
+        [Test]
+        public void WhenBytesAreUnreadable_AndResetToEmpty_ThenBuildKeepsThem()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Flush(Key);
+
+            BinaryStorage.Construct(Key, _backend)
+                .AddPrimitiveTypes()
+                .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmpty)
+                .Build()
+                .Dispose();
+
+            _backend.Load(Key).Should().Equal(1, 2, 3);
+        }
+
+        [Test]
+        public void WhenBytesAreUnreadable_AndThrow_ThenBuildKeepsThem()
+        {
+            _backend.Save(Key, new byte[] { 1, 2, 3 });
+            _backend.Flush(Key);
+
+            FluentActions.Invoking(() => BinaryStorage.Construct(Key, _backend)
+                .AddPrimitiveTypes()
+                .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException)
+                .Build()).Should().Throw<StorageCorruptedException>();
+
+            _backend.Load(Key).Should().Equal(1, 2, 3);
+        }
+
+        [Test]
         public void WhenBytesAreUnreadable_AndThrow_ThenBuildThrows()
         {
             _backend.Save(Key, new byte[] { 1, 2, 3 });
             _backend.Flush(Key);
 
-            FluentActions.Invoking(() => BinaryStorage.Construct(Key)
-                .WithBackend(_backend)
+            FluentActions.Invoking(() => BinaryStorage.Construct(Key, _backend)
                 .AddPrimitiveTypes()
                 .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException)
                 .Build()).Should().Throw<StorageCorruptedException>();

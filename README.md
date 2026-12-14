@@ -69,8 +69,8 @@ using UnityEngine;
 
 var path = Path.Combine(Application.persistentDataPath, "player.bin");
 
-// Pre-configured: primitive types + auto-save on change.
-using var storage = BinaryStorage.Get(path);
+// Pre-configured: primitive types + auto-save on change, kept in a file.
+using var storage = BinaryStorage.Get(path, FileStorageBackend.Default);
 
 storage.Set("player_score", 100);
 storage.Set("player_speed", 5.5f);
@@ -88,7 +88,7 @@ string name = storage.Get("player_name", "Unknown");
 For full control use the fluent builder via `BinaryStorage.Construct`:
 
 ```csharp
-using var storage = BinaryStorage.Construct(path)
+using var storage = BinaryStorage.Construct(path, FileStorageBackend.Default) // where the bytes are kept
     .AddPrimitiveTypes()                                   // built-in C# and Unity types
     .SupportEnum<GameState>()                              // an enum
     .SupportListsOf<int>()                                 // list of a supported type
@@ -98,7 +98,6 @@ using var storage = BinaryStorage.Construct(path)
     .SetTypeMismatchBehaviour(TypeMismatchBehaviour.OverrideValueAndType)
     .SetCorruptedDataBehaviour(CorruptedDataBehaviour.ResetToEmptyWithError)
     .EnableAutoSaveOnChange()
-    .WithBackend(FileStorageBackend.Default)               // where the bytes are kept; this one is the default
     .Build(KeyLoadFailedBehaviour.IgnoreWithWarning);
 ```
 
@@ -167,7 +166,7 @@ using (storage.MultipleChangeScope())
 
 ## Saving
 
-By default (and with `BinaryStorage.Get`) auto-save is enabled, so **every change goes to disk on its own** - the moment you `Set` a value or mutate a stored collection. Forget-to-save bugs simply don't happen.
+By default (and with `BinaryStorage.Get`) auto-save is enabled, so **every change goes to disk on its own** - the moment you `Set` a value or mutate a stored collection.
 
 The change is serialized on your thread and handed to a shared background writer, so `Set` returns without waiting for the disk. A newer change replaces an older one that hasn't been written yet, because the file is always written whole and only the last state matters.
 
@@ -186,9 +185,8 @@ storage.Save();
 Disposing a storage waits until everything saved has reached the file. To write the file before every save returns, give the storage a file backend without the background writer:
 
 ```csharp
-using var storage = BinaryStorage.Construct(path)
+using var storage = BinaryStorage.Construct(path, new FileStorageBackend(writeOnBackgroundThread: false))
     .AddPrimitiveTypes()
-    .WithBackend(new FileStorageBackend(writeOnBackgroundThread: false))
     .Build();
 ```
 
@@ -196,7 +194,7 @@ using var storage = BinaryStorage.Construct(path)
 
 A storage serializes its data into bytes and hands them to a backend, an `IStorageBackend`, which keeps them under the key the storage was constructed with. The backend decides where the bytes go and when.
 
-- `FileStorageBackend` - one file per storage, the key is the file path. Atomic writes, the `.bak` fallback and the background writer described above all live here. `FileStorageBackend.Default` is used when the builder gets no backend.
+- `FileStorageBackend` - one file per storage, the key is the file path. Atomic writes, the `.bak` fallback and the background writer described above all live here. `FileStorageBackend.Default` writes on a background thread.
 - `MemoryStorageBackend` - keeps the bytes in memory only. Use it for data that needs no persistence and in tests.
 
 Any other place - a platform save API, a cloud key-value store - takes a class with four methods:
@@ -210,13 +208,14 @@ public sealed class CloudBackend : IStorageBackend
     public void Flush(string key) => Cloud.Flush();                                     // after Save() and on Dispose()
 }
 
-using var storage = BinaryStorage.Construct("player")
+using var storage = BinaryStorage.Construct("player", new CloudBackend())
     .AddPrimitiveTypes()
-    .WithBackend(new CloudBackend())
     .Build();
 ```
 
-The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as `FileStorageBackend` does with its `.bak` file. `Save` and `Delete` may complete later; `Flush` makes both final. `BinaryStorage.Delete(path)` deletes a storage kept by `FileStorageBackend.Default` before it returns; for any other backend call its `Delete(key)`, then `Flush(key)` when the removal must be final.
+When the bytes of a key cannot be read, the storage applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes; `FileStorageBackend` keeps the previous version as its `.bak` file. `Save` and `Delete` may complete later; `Flush` makes both final.
+
+To delete a storage, call `Delete()` on it: the backend removes everything it keeps for the storage before the call returns, and the storage is released. A closed storage is deleted through its backend: `Delete(key)`, then `Flush(key)`. An open storage writes its data back on its next save, so it is deleted with its own `Delete()`.
 
 ## Change events
 
@@ -259,7 +258,7 @@ Passed to `Build`; controls what happens when a key fails to deserialize on load
 
 <!-- omit from toc -->
 ### CorruptedDataBehaviour
-Controls what `Build` does when the bytes from the backend cannot be read. With `FileStorageBackend` that means neither the storage file nor its backup can be read; the backend removes the unreadable files, so the next start is clean. An error the backend throws while loading (no access, the file is locked) is not corrupted data: it always reaches the caller.
+Controls what `Build` does when the bytes from the backend cannot be read. With `FileStorageBackend` that means both the storage file and its backup are unreadable. An error the backend throws while loading (no access, the file is locked) always reaches the caller.
 - `ThrowException` - throw a `StorageCorruptedException`.
 - `ResetToEmpty` - start with an empty storage.
 - `ResetToEmptyWithError` - start with an empty storage and log the exception (default).

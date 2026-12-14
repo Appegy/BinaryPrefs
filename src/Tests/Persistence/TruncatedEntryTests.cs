@@ -57,7 +57,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenLastEntryTruncated_ThenThrowsInsteadOfSilentlyDroppingIt()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build())
             {
                 storage.Set("a", 1);
                 storage.Set("b", "long enough to be cut");
@@ -72,14 +72,14 @@ namespace Appegy.Storage
         [Test]
         public void WhenFileIsHealthy_ThenEveryEntryLoads()
         {
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build())
             {
                 storage.Set("a", 1);
                 storage.Set("b", "two");
                 storage.Save();
             }
 
-            using var reopened = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var reopened = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build();
 
             reopened.Get<int>("a").Should().Be(1);
             reopened.Get<string>("b").Should().Be("two");
@@ -87,7 +87,7 @@ namespace Appegy.Storage
 
         private void Load()
         {
-            BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
+            BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().SetCorruptedDataBehaviour(CorruptedDataBehaviour.ThrowException).Build(KeyLoadFailedBehaviour.Ignore).Dispose();
         }
 
         private void WriteFile(Action<BinaryWriter> write)

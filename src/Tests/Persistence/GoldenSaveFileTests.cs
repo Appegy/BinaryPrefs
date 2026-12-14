@@ -28,7 +28,7 @@ namespace Appegy.Storage
         {
             File.WriteAllBytes(StoragePath, Convert.FromBase64String(SaveFileOfVersion121));
 
-            using var storage = Configure(BinaryStorage.Construct(StoragePath)).Build(KeyLoadFailedBehaviour.ThrowException);
+            using var storage = Configure(BinaryStorage.Construct(StoragePath, FileStorageBackend.Default)).Build(KeyLoadFailedBehaviour.ThrowException);
 
             storage.Keys.Should().HaveCount(18);
             storage.Get<int>("int").Should().Be(42);

@@ -8,8 +8,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenKeyWithCollectionRemoved_ThenCollectionDisposed()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .Build();
@@ -23,8 +22,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenRemoveAll_ThenCollectionsDisposed()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .Build();

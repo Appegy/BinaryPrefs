@@ -11,7 +11,7 @@ namespace Appegy.Storage.Example
         {
             Debug.Log("Game started");
             _storage = BinaryStorage
-                .Construct(Path.Combine(Application.persistentDataPath, "PlayerPrefs.bin"))
+                .Construct(Path.Combine(Application.persistentDataPath, "PlayerPrefs.bin"), FileStorageBackend.Default)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .SupportListsOf<string>()

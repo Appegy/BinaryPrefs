@@ -9,8 +9,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenSetCalledWithCollectionType_ThenThrows()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Invoking(s => s.Set("key", new List<int> { 1, 2, 3 })).Should().Throw<IncorrectUsageOfCollectionException>();
@@ -19,8 +18,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenGetCalledWithCollectionType_ThenThrows()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Invoking(s => s.Get<List<int>>("key")).Should().Throw<IncorrectUsageOfCollectionException>();
@@ -29,8 +27,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenSetRawCalledWithCollectionInstance_ThenThrows()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Invoking(s => s.SetRaw("key", new List<int> { 1 })).Should().Throw<IncorrectUsageOfCollectionException>();
@@ -39,8 +36,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenSupportsCalledWithCollectionType_ThenThrows()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Invoking(s => s.Supports<List<int>>()).Should().Throw<IncorrectUsageOfCollectionException>();
@@ -49,8 +45,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStringValueUsed_ThenNotTreatedAsCollection()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Set("name", "John");
@@ -60,8 +55,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenCollectionApiUsed_ThenWorksWithoutThrowing()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .Build();
