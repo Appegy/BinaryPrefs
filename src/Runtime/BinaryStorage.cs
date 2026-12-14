@@ -305,7 +305,7 @@ namespace Appegy.Storage
             _backend.Flush(_key);
         }
 
-        /// <summary> Deletes everything the backend keeps for the storage, waits until the deletion is final and releases the storage without saving. When the backend throws, the storage is still released and the exception reaches the caller. </summary>
+        /// <summary> Deletes everything the backend keeps for the storage, waits until the deletion is final and releases the storage, dropping its unsaved changes. When the backend throws, the storage is still released and the exception reaches the caller. </summary>
         /// <exception cref="ObjectDisposedException">Thrown if the storage is disposed.</exception>
         public virtual void Delete()
         {

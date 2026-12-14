@@ -6,8 +6,8 @@ namespace Appegy.Storage
     /// <summary> Keeps every storage in its own file. The key is the file path. </summary>
     /// <remarks>
     /// A relative key is resolved against the current directory once, the first time the backend gets it, and keeps that file afterwards.
-    /// A save writes a <c>.tmp</c> file and swaps it in with the previous version kept as <c>.bak</c>, so an interrupted write never loses the last good file.
-    /// Loading falls back to the <c>.bak</c> file when the main file is damaged, and never deletes or overwrites a file it cannot read.
+    /// A save writes a <c>.tmp</c> file and swaps it in with the previous version kept as <c>.bak</c>, so the last good file survives an interrupted write.
+    /// Loading falls back to the <c>.bak</c> file when the main file is damaged.
     /// </remarks>
     public sealed class FileStorageBackend : IStorageBackend
     {

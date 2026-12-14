@@ -44,7 +44,7 @@ namespace Appegy.Storage
             return Construct(key, FileStorageBackend.Default);
         }
 
-        [Obsolete("Call Delete() on the storage. To delete a storage that is not open, call Delete(key) and then Flush(key) on the backend that keeps it.", true)]
+        [Obsolete("Call Delete() on the storage. To delete a closed storage, call Delete(key) and then Flush(key) on the backend that keeps it.", true)]
         public static void Delete(string key)
         {
             FileStorageBackend.Default.Delete(key);
@@ -104,7 +104,7 @@ namespace Appegy.Storage
             }
 
             /// <summary> Specifies the behavior when the bytes the backend returns cannot be read on load. </summary>
-            /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file and keeps the files it cannot read. An error the backend throws while loading is not corrupted data: it always reaches the caller. </remarks>
+            /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file. An error the backend throws while loading always reaches the caller. </remarks>
             /// <param name="behavior">The corrupted data behavior.</param>
             /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
             public Builder SetCorruptedDataBehaviour(CorruptedDataBehaviour behavior)

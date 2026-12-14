@@ -166,7 +166,7 @@ using (storage.MultipleChangeScope())
 
 ## Saving
 
-By default (and with `BinaryStorage.Get`) auto-save is enabled, so **every change goes to disk on its own** - the moment you `Set` a value or mutate a stored collection. Forget-to-save bugs simply don't happen.
+By default (and with `BinaryStorage.Get`) auto-save is enabled, so **every change goes to disk on its own** - the moment you `Set` a value or mutate a stored collection.
 
 The change is serialized on your thread and handed to a shared background writer, so `Set` returns without waiting for the disk. A newer change replaces an older one that hasn't been written yet, because the file is always written whole and only the last state matters.
 
@@ -213,9 +213,9 @@ using var storage = BinaryStorage.Construct("player", new CloudBackend())
     .Build();
 ```
 
-The storage never deletes data on its own: when the bytes of a key cannot be read, it applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes, so a backend that must not lose data keeps the previous version itself, as `FileStorageBackend` does with its `.bak` file. `Save` and `Delete` may complete later; `Flush` makes both final.
+When the bytes of a key cannot be read, the storage applies [CorruptedDataBehaviour](#corrupteddatabehaviour) and leaves them to the backend. After a reset to empty, the next save overwrites those bytes; `FileStorageBackend` keeps the previous version as its `.bak` file. `Save` and `Delete` may complete later; `Flush` makes both final.
 
-To delete a storage, call `Delete()` on it: the backend removes everything it keeps for the storage before the call returns, and the storage is released. A storage that is not open is deleted through its backend: `Delete(key)`, then `Flush(key)`. Do not delete the key of an open storage through the backend: its next save writes the data back.
+To delete a storage, call `Delete()` on it: the backend removes everything it keeps for the storage before the call returns, and the storage is released. A closed storage is deleted through its backend: `Delete(key)`, then `Flush(key)`. An open storage writes its data back on its next save, so it is deleted with its own `Delete()`.
 
 ## Change events
 
@@ -258,7 +258,7 @@ Passed to `Build`; controls what happens when a key fails to deserialize on load
 
 <!-- omit from toc -->
 ### CorruptedDataBehaviour
-Controls what `Build` does when the bytes from the backend cannot be read. With `FileStorageBackend` that means neither the storage file nor its backup can be read. The backend keeps the unreadable files: `ThrowException` throws on every start and leaves them as they are, so the caller can handle them, then rebuild with `ResetToEmpty` or delete the key through the backend. After a reset to empty, the first save moves the unreadable file to `.bak`. An error the backend throws while loading (no access, the file is locked) is not corrupted data: it always reaches the caller.
+Controls what `Build` does when the bytes from the backend cannot be read. With `FileStorageBackend` that means both the storage file and its backup are unreadable. An error the backend throws while loading (no access, the file is locked) always reaches the caller.
 - `ThrowException` - throw a `StorageCorruptedException`.
 - `ResetToEmpty` - start with an empty storage.
 - `ResetToEmptyWithError` - start with an empty storage and log the exception (default).

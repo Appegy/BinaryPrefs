@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `BinaryStorage.Delete(key)` is obsolete with an error: call `Delete()` on the storage, or `Delete(key)` and `Flush(key)` on its backend.
 
 ### Fixed
-- `FileStorageBackend` no longer deletes a storage file it cannot read, and no longer overwrites it with `.bak`. Before, loading a storage whose file and `.bak` could not be read deleted both.
+- Loading a storage whose file and `.bak` could not be read deleted both.
 
 ## [1.3.0] - 2026-12-09
 Storages keep their bytes in a pluggable `IStorageBackend`. Save files keep their format.
