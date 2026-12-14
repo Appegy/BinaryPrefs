@@ -10,8 +10,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenDisposedInsideOpenScope_AndAutoSave_ThenChangesPersisted()
         {
-            var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build();
@@ -20,8 +19,7 @@ namespace Appegy.Storage
             storage.Dispose();
             scope.Dispose();
 
-            using var reopened = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var reopened = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build();
@@ -32,15 +30,13 @@ namespace Appegy.Storage
         [Test]
         public void WhenDisposedWithoutAutoSave_ThenChangesNotPersisted()
         {
-            var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Set("a", 42);
             storage.Dispose();
 
-            using var reopened = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var reopened = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
 
@@ -50,8 +46,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenBackendFlushThrows_ThenDisposeStillReleasesTheStorage()
         {
-            var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(new FlushFailingBackend())
+            var storage = BinaryStorage.Construct(StoragePath, new FlushFailingBackend())
                 .AddPrimitiveTypes()
                 .SupportListsOf<int>()
                 .Build();

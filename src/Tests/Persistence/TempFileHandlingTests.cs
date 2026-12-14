@@ -13,7 +13,7 @@ namespace Appegy.Storage
         {
             File.WriteAllBytes(TempPath, CreateGarbage());
 
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build())
             {
                 storage.Set("a", 1);
                 storage.Set("b", "two");
@@ -23,7 +23,7 @@ namespace Appegy.Storage
             new FileInfo(StoragePath).Length.Should().BeLessThan(GarbageLength);
             File.Exists(TempPath).Should().BeFalse();
 
-            using var reopened = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var reopened = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build();
 
             reopened.Get<int>("a").Should().Be(1);
             reopened.Get<string>("b").Should().Be("two");
@@ -32,7 +32,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenStorageEmptied_ThenTempAndBackupAreRemoved()
         {
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build();
             storage.Set("a", 1);
             storage.Save();
             storage.Set("b", 2);

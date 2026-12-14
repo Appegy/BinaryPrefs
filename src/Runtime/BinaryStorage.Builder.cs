@@ -7,27 +7,44 @@ namespace Appegy.Storage
 {
     public partial class BinaryStorage
     {
-        /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings, kept by <see cref="FileStorageBackend.Default"/>. </summary>
-        /// <param name="key">The key of the storage: the file path for the file backend.</param>
+        private const string BackendRequired = "Pass the backend that keeps the storage. FileStorageBackend.Default keeps the files it kept before.";
+
+        /// <summary> Creates and configures a new instance of <see cref="BinaryStorage"/> with default settings. </summary>
+        /// <param name="key">The key the backend keeps the storage under: the file path for <see cref="FileStorageBackend"/>.</param>
+        /// <param name="backend">The backend that keeps the storage.</param>
         /// <returns>A configured <see cref="BinaryStorage"/> instance.</returns>
-        public static BinaryStorage Get(string key)
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="backend"/> is null.</exception>
+        public static BinaryStorage Get(string key, IStorageBackend backend)
         {
-            return Construct(key)
+            return Construct(key, backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build();
         }
 
-        /// <summary> Begins the construction of a new <see cref="BinaryStorage"/> instance. </summary>
-        /// <param name="key">The key of the storage: the file path for the file backend.</param>
-        /// <returns>A <see cref="Builder"/> for configuring the <see cref="BinaryStorage"/> instance.</returns>
-        public static Builder Construct(string key)
+        [Obsolete("Use Get(key, backend). " + BackendRequired, true)]
+        public static BinaryStorage Get(string key)
         {
-            return new Builder(key);
+            return Get(key, FileStorageBackend.Default);
         }
 
-        /// <summary> Deletes the storage kept by <see cref="FileStorageBackend.Default"/> under the key: the storage file and its <c>.bak</c> and <c>.tmp</c> files, before returning. For any other backend call <see cref="IStorageBackend.Delete"/> and then <see cref="IStorageBackend.Flush"/>. </summary>
-        /// <param name="key">The file path of the storage.</param>
+        /// <summary> Begins the construction of a new <see cref="BinaryStorage"/> instance. </summary>
+        /// <param name="key">The key the backend keeps the storage under: the file path for <see cref="FileStorageBackend"/>.</param>
+        /// <param name="backend">The backend that keeps the storage.</param>
+        /// <returns>A <see cref="Builder"/> for configuring the <see cref="BinaryStorage"/> instance.</returns>
+        /// <exception cref="ArgumentNullException">Thrown if <paramref name="backend"/> is null.</exception>
+        public static Builder Construct(string key, IStorageBackend backend)
+        {
+            return new Builder(key, backend);
+        }
+
+        [Obsolete("Use Construct(key, backend). " + BackendRequired, true)]
+        public static Builder Construct(string key)
+        {
+            return Construct(key, FileStorageBackend.Default);
+        }
+
+        [Obsolete("Call Delete() on the storage. To delete a storage that is not open, call Delete(key) and then Flush(key) on the backend that keeps it.", true)]
         public static void Delete(string key)
         {
             FileStorageBackend.Default.Delete(key);
@@ -39,18 +56,19 @@ namespace Appegy.Storage
         {
             private readonly string _key;
             private readonly List<BinarySection> _serializers = new();
-            private IStorageBackend _backend = FileStorageBackend.Default;
+            private IStorageBackend _backend;
             private bool _autoSave;
             private MissingKeyBehavior _missingKeyBehavior = MissingKeyBehavior.InitializeWithDefaultValue;
             private TypeMismatchBehaviour _typeMismatchBehaviour = TypeMismatchBehaviour.ThrowException;
             private CorruptedDataBehaviour _corruptedDataBehaviour = CorruptedDataBehaviour.ResetToEmptyWithError;
 
-            internal Builder(string key)
+            internal Builder(string key, IStorageBackend backend)
             {
                 _key = key;
+                _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             }
 
-            /// <summary> Sets where the bytes of the storage are kept. Without it the storage uses <see cref="FileStorageBackend.Default"/>. </summary>
+            /// <summary> Replaces the backend given to <see cref="Construct(string, IStorageBackend)"/>. </summary>
             /// <param name="backend">The backend that keeps the storage under its key.</param>
             /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
             /// <exception cref="ArgumentNullException">Thrown if <paramref name="backend"/> is null.</exception>
@@ -86,7 +104,7 @@ namespace Appegy.Storage
             }
 
             /// <summary> Specifies the behavior when the bytes the backend returns cannot be read on load. </summary>
-            /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file and removes the files it cannot read, so the next load starts clean. An error the backend throws while loading is not corrupted data: it always reaches the caller. </remarks>
+            /// <remarks> The storage leaves the unreadable bytes to the backend: <see cref="FileStorageBackend"/> first falls back to the <c>.bak</c> file and keeps the files it cannot read. An error the backend throws while loading is not corrupted data: it always reaches the caller. </remarks>
             /// <param name="behavior">The corrupted data behavior.</param>
             /// <returns>The current <see cref="Builder"/> instance for method chaining.</returns>
             public Builder SetCorruptedDataBehaviour(CorruptedDataBehaviour behavior)

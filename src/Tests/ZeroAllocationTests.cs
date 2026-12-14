@@ -26,8 +26,7 @@ namespace Appegy.Storage
 
         private BinaryStorage CreateStorage()
         {
-            var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .SupportEnum<Level>()
                 .SupportListsOf<int>()

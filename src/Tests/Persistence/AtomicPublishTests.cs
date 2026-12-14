@@ -61,7 +61,7 @@ namespace Appegy.Storage
                 SaveOnDisk(StoragePath, sections, data);
             }
 
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build();
             storage.Get<int>("value").Should().Be(5);
 
             var backupSections = CreateSections();
@@ -113,7 +113,7 @@ namespace Appegy.Storage
             var (sections, data) = CreateSample(2);
             SaveOnDisk(StoragePath, sections, data);
 
-            using var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build();
+            using var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build();
             storage.Get<int>("value").Should().Be(2);
             File.Exists(TempPath).Should().BeFalse();
         }

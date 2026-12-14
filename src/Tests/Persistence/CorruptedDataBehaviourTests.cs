@@ -45,27 +45,45 @@ namespace Appegy.Storage
         }
 
         [TestCaseSource(nameof(Damages))]
-        public void WhenStorageIsDamagedWithoutBackup_AndThrow_ThenThrowsCorruptedAndRemovesFile(string damage)
+        public void WhenStorageIsDamagedWithoutBackup_AndThrow_ThenThrowsCorruptedAndKeepsFile(string damage)
         {
-            File.WriteAllBytes(StoragePath, Damaged(damage, Healthy()));
+            var damaged = Damaged(damage, Healthy());
+            File.WriteAllBytes(StoragePath, damaged);
 
             FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
-            File.Exists(StoragePath).Should().BeFalse();
+            File.ReadAllBytes(StoragePath).Should().Equal(damaged);
         }
 
         [Test]
-        public void WhenStorageAndBackupAreDamaged_AndThrow_ThenThrowsAndLeavesNoDamagedFile()
+        public void WhenStorageIsNotAStorage_ThenFileIsKept([ValueSource(nameof(Behaviours))] CorruptedDataBehaviour behaviour)
+        {
+            File.WriteAllText(StoragePath, "plain text");
+            LogAssert.ignoreFailingMessages = true;
+
+            try
+            {
+                Open(corruptedDataBehaviour: behaviour).Dispose();
+            }
+            catch (StorageCorruptedException)
+            {
+            }
+
+            File.ReadAllText(StoragePath).Should().Be("plain text");
+        }
+
+        [Test]
+        public void WhenStorageAndBackupAreDamaged_AndThrow_ThenThrowsAndKeepsDamagedFiles()
         {
             PutDamagedStorageAndBackup();
 
             FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
-            ShouldLeaveNoDamagedFile();
+            ShouldKeepDamagedFiles();
         }
 
         [Test]
-        public void WhenStorageAndBackupAreDamaged_AndResetToEmpty_ThenBuildsEmptyAndLeavesNoDamagedFile()
+        public void WhenStorageAndBackupAreDamaged_AndResetToEmpty_ThenBuildsEmptyAndKeepsDamagedFiles()
         {
             PutDamagedStorageAndBackup();
 
@@ -75,11 +93,11 @@ namespace Appegy.Storage
             }
 
             LogAssert.NoUnexpectedReceived();
-            ShouldLeaveNoDamagedFile();
+            ShouldKeepDamagedFiles();
         }
 
         [Test]
-        public void WhenStorageAndBackupAreDamaged_AndResetToEmptyWithError_ThenBuildsEmptyLogsOnceAndLeavesNoDamagedFile()
+        public void WhenStorageAndBackupAreDamaged_AndResetToEmptyWithError_ThenBuildsEmptyLogsOnceAndKeepsDamagedFiles()
         {
             PutDamagedStorageAndBackup();
 
@@ -90,7 +108,7 @@ namespace Appegy.Storage
             }
 
             LogAssert.NoUnexpectedReceived();
-            ShouldLeaveNoDamagedFile();
+            ShouldKeepDamagedFiles();
         }
 
         [Test]
@@ -99,13 +117,13 @@ namespace Appegy.Storage
             PutDamagedStorageAndBackup();
 
             LogAssert.Expect(LogType.Exception, new Regex("invalid string length"));
-            using (var storage = BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build())
+            using (var storage = BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build())
             {
                 storage.Keys.Count.Should().Be(0);
             }
 
             LogAssert.NoUnexpectedReceived();
-            ShouldLeaveNoDamagedFile();
+            ShouldKeepDamagedFiles();
         }
 
         [Test]
@@ -128,7 +146,7 @@ namespace Appegy.Storage
             var bytes = WithUnknownType(Healthy());
             File.WriteAllBytes(StoragePath, bytes);
 
-            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException)).Should().Throw<KeyLoadFailedException>();
+            FluentActions.Invoking(() => BinaryStorage.Construct(StoragePath, FileStorageBackend.Default).AddPrimitiveTypes().Build(KeyLoadFailedBehaviour.ThrowException)).Should().Throw<KeyLoadFailedException>();
 
             File.ReadAllBytes(StoragePath).Should().Equal(bytes);
         }
@@ -141,7 +159,7 @@ namespace Appegy.Storage
                 storage.Save();
             }
             var bytes = File.ReadAllBytes(StoragePath);
-            BinaryStorage.Delete(StoragePath);
+            DeleteStorageFiles();
             return bytes;
         }
 
@@ -151,10 +169,10 @@ namespace Appegy.Storage
             File.WriteAllBytes(BackupPath, Damaged("GarbageTypeNameLength", null));
         }
 
-        private void ShouldLeaveNoDamagedFile()
+        private void ShouldKeepDamagedFiles()
         {
-            File.Exists(StoragePath).Should().BeFalse();
-            File.Exists(BackupPath).Should().BeFalse();
+            File.ReadAllBytes(StoragePath).Should().Equal(Damaged("GarbageKeyLength", null));
+            File.ReadAllBytes(BackupPath).Should().Equal(Damaged("GarbageTypeNameLength", null));
         }
 
         private static byte[] Damaged(string damage, byte[] healthy)

@@ -8,8 +8,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenNestedScopes_ThenAutoSaveDeferredUntilOutermostCloses()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .EnableAutoSaveOnChange()
                 .Build();
@@ -27,8 +26,7 @@ namespace Appegy.Storage
         [Test]
         public void WhenAllRemovedAndSaved_ThenKeyIsDeleted()
         {
-            using var storage = BinaryStorage.Construct(StoragePath)
-                .WithBackend(Backend)
+            using var storage = BinaryStorage.Construct(StoragePath, Backend)
                 .AddPrimitiveTypes()
                 .Build();
             storage.Set("a", 1);

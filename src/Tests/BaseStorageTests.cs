@@ -17,15 +17,20 @@ namespace Appegy.Storage
         [SetUp, TearDown]
         public void CleanStorageBetweenTests()
         {
-            BinaryStorage.Delete(StoragePath);
+            DeleteStorageFiles();
             Backend = new MemoryStorageBackend();
+        }
+
+        protected void DeleteStorageFiles()
+        {
+            FileStorageBackend.Default.Delete(StoragePath);
+            FileStorageBackend.Default.Flush(StoragePath);
         }
 
         protected BinaryStorage Open(bool autoSave = false, bool saveOnBackgroundThread = true, CorruptedDataBehaviour corruptedDataBehaviour = CorruptedDataBehaviour.ResetToEmptyWithError)
         {
-            var builder = BinaryStorage.Construct(StoragePath)
+            var builder = BinaryStorage.Construct(StoragePath, new FileStorageBackend(saveOnBackgroundThread))
                 .AddPrimitiveTypes()
-                .WithBackend(new FileStorageBackend(saveOnBackgroundThread))
                 .SetCorruptedDataBehaviour(corruptedDataBehaviour);
             if (autoSave)
             {

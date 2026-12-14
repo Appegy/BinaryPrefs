@@ -19,15 +19,33 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenStorageIsCorrupted_ThenBackupTakesItsPlaceOnDisk()
+        public void WhenStorageIsCorrupted_ThenLoadLeavesBothFilesAsTheyWere()
         {
             WriteTwoGenerations();
             File.WriteAllBytes(StoragePath, Array.Empty<byte>());
+            var backup = File.ReadAllBytes(BackupPath);
 
             Open().Dispose();
 
-            File.Exists(StoragePath).Should().BeTrue();
-            File.Exists(BackupPath).Should().BeFalse();
+            File.ReadAllBytes(StoragePath).Should().BeEmpty();
+            File.ReadAllBytes(BackupPath).Should().Equal(backup);
+        }
+
+        [Test]
+        public void WhenStorageIsCorrupted_ThenSaveAfterRecoveryKeepsRecoveredData()
+        {
+            WriteTwoGenerations();
+            File.WriteAllBytes(StoragePath, Array.Empty<byte>());
+            using (var storage = Open())
+            {
+                storage.Set("other", 1);
+                storage.Save();
+            }
+
+            using var reopened = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException);
+
+            reopened.Get<int>("generation").Should().Be(1);
+            reopened.Get<int>("other").Should().Be(1);
         }
 
         [Test]
@@ -163,15 +181,17 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenStorageIsCorruptedAndBackupIsCut_ThenThrowsAndRemovesBoth()
+        public void WhenStorageIsCorruptedAndBackupIsCut_ThenThrowsAndKeepsBoth()
         {
             var generations = WriteGenerations(2);
-            PutFiles(Array.Empty<byte>(), null, Cut(generations[0]));
+            var main = new byte[] { 1, 2, 3 };
+            var backup = Cut(generations[0]);
+            PutFiles(main, null, backup);
 
             FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
-            File.Exists(StoragePath).Should().BeFalse();
-            File.Exists(BackupPath).Should().BeFalse();
+            File.ReadAllBytes(StoragePath).Should().Equal(main);
+            File.ReadAllBytes(BackupPath).Should().Equal(backup);
         }
 
         [Test]
@@ -185,29 +205,36 @@ namespace Appegy.Storage
         }
 
         [Test]
-        public void WhenStorageAndBackupAreBothCorrupted_ThenThrowsAndRemovesBoth()
+        public void WhenStorageAndBackupAreBothCorrupted_ThenThrowsAndKeepsBoth()
         {
-            WriteTwoGenerations();
-            File.WriteAllBytes(StoragePath, Array.Empty<byte>());
-            File.WriteAllBytes(BackupPath, Array.Empty<byte>());
+            PutFiles(new byte[] { 1, 2, 3 }, null, new byte[] { 4, 5, 6 });
 
             FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
-            File.Exists(StoragePath).Should().BeFalse();
-            File.Exists(BackupPath).Should().BeFalse();
+            File.ReadAllBytes(StoragePath).Should().Equal(1, 2, 3);
+            File.ReadAllBytes(BackupPath).Should().Equal(4, 5, 6);
         }
 
         [Test]
-        public void WhenRestartedAfterTotalFailure_ThenStartsCleanWithoutThrowing()
+        public void WhenRestartedAfterTotalFailure_ThenThrowsAgain()
         {
-            WriteTwoGenerations();
-            File.WriteAllBytes(StoragePath, Array.Empty<byte>());
-            File.WriteAllBytes(BackupPath, Array.Empty<byte>());
+            PutFiles(new byte[] { 1, 2, 3 }, null, new byte[] { 4, 5, 6 });
             FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
 
-            using var storage = Open();
+            FluentActions.Invoking(() => Open(corruptedDataBehaviour: CorruptedDataBehaviour.ThrowException).Dispose()).Should().Throw<StorageCorruptedException>();
+        }
 
-            storage.Has("generation").Should().BeFalse();
+        [Test]
+        public void WhenStorageAndBackupAreBothCorrupted_AndResetToEmpty_ThenFirstSaveKeepsStorageAsBackup()
+        {
+            PutFiles(new byte[] { 1, 2, 3 }, null, new byte[] { 4, 5, 6 });
+            using (var storage = Open(corruptedDataBehaviour: CorruptedDataBehaviour.ResetToEmpty))
+            {
+                storage.Set("generation", 1);
+                storage.Save();
+            }
+
+            File.ReadAllBytes(BackupPath).Should().Equal(1, 2, 3);
         }
 
         [Test]
